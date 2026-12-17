@@ -24,7 +24,7 @@ dotnet run --project src/LegacyMigrationScanner.Cli -- scan tests/Fixtures/Legac
 - Every change: tests + `CHANGELOG.md` (Unreleased). Small targeted changes over broad rewrites.
 - `tests/Fixtures/**` are scan targets (legacy code on purpose) — not part of the build; keep `EndToEndTests` in sync.
 
-## State (0.5.0, 2026-11-24)
+## State (0.5.1, 2026-12-17)
 
 Done: all ROADMAP stages (see `docs/ROADMAP.md`): SARIF, DI/async pipeline, CI/CD, online packages,
 `lms calibrate` (4), `-f html` (5b), `--baseline` / `--fail-on-new` (6), `--deep` (7), `lms mcp` MCP server (8).
