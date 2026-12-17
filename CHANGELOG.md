@@ -6,6 +6,7 @@ versioning: [SemVer](https://semver.org/).
 ## [Unreleased]
 
 ### Changed
+- License copyright holder and package authors use the full name (Alexander Bedenko); the license is unchanged (MIT).
 - Releases publish to NuGet.org via Trusted Publishing (GitHub OIDC → 1-hour API key; no stored secret). The
   workflow can be re-run for an existing tag (`workflow_dispatch`), replacing that GitHub release's assets.
 
