@@ -5,6 +5,9 @@ versioning: [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Security
+- Microsoft.Extensions.* 11.0.1: brings System.Text.Json 11.0.1 (GHSA-jhxf-6qff-p2jg, GHSA-mr7c-36pq-2g89 in 11.0.0).
+
 ### Changed
 - License copyright holder and package authors use the full name (Alexander Bedenko); the license is unchanged (MIT).
 - Releases publish to NuGet.org via Trusted Publishing (GitHub OIDC → 1-hour API key; no stored secret). The
