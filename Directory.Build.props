@@ -27,8 +27,8 @@
 
   <PropertyGroup Label="Package">
     <Version>0.5.0</Version>
-    <Authors>Alex</Authors>
-    <Copyright>Copyright (c) 2026 Alex</Copyright>
+    <Authors>Alexander Bedenko</Authors>
+    <Copyright>Copyright (c) 2026 Alexander Bedenko</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/alexander-bedenko/LegacyMigrationScanner</PackageProjectUrl>
     <RepositoryUrl>https://github.com/alexander-bedenko/LegacyMigrationScanner</RepositoryUrl>
