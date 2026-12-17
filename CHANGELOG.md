@@ -5,6 +5,8 @@ versioning: [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-17
+
 ### Security
 - Microsoft.Extensions.* 11.0.1: brings System.Text.Json 11.0.1 (GHSA-jhxf-6qff-p2jg, GHSA-mr7c-36pq-2g89 in 11.0.0).
 
@@ -12,6 +14,7 @@ versioning: [SemVer](https://semver.org/).
 - License copyright holder and package authors use the full name (Alexander Bedenko); the license is unchanged (MIT).
 - Releases publish to NuGet.org via Trusted Publishing (GitHub OIDC → 1-hour API key; no stored secret). The
   workflow can be re-run for an existing tag (`workflow_dispatch`), replacing that GitHub release's assets.
+- Dependencies: ModelContextProtocol 2.4.1, Microsoft.NET.Test.Sdk 18.13.0, xunit.runner.visualstudio 4.0.2.
 
 ## [0.5.0] - 2026-11-24
 
@@ -89,7 +92,8 @@ versioning: [SemVer](https://semver.org/).
 - Effort model (log/linear scaling, P50/P90) and migration waves (topological order).
 - Synthetic .NET Framework 4.8 fixture solution and xUnit test suite.
 
-[Unreleased]: https://github.com/alexander-bedenko/LegacyMigrationScanner/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/alexander-bedenko/LegacyMigrationScanner/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/alexander-bedenko/LegacyMigrationScanner/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/alexander-bedenko/LegacyMigrationScanner/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/alexander-bedenko/LegacyMigrationScanner/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/alexander-bedenko/LegacyMigrationScanner/releases/tag/v0.3.0
