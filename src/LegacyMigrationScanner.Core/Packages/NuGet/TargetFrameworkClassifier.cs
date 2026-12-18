@@ -16,6 +16,12 @@ public static partial class TargetFrameworkClassifier
     [GeneratedRegex(@"^\.NETStandard(?<v>\d+(?:\.\d+)*)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex LongNetStandard();
 
+    [GeneratedRegex(@"^net4(?<minor>\d+)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex NetFramework4();
+
+    // PCL members that make a portable profile equivalent to a netstandard1.x one (NuGet's PCL-to-netstandard mapping).
+    private static readonly string[] NetStandardPortableMembers = ["win8", "netcore45", "win81", "netcore451", "wpa81"];
+
     public static bool IsModern(string? targetFramework)
     {
         if (string.IsNullOrWhiteSpace(targetFramework))
@@ -31,8 +37,25 @@ public static partial class TargetFrameworkClassifier
             return true;
         }
 
+        if (tfm.StartsWith("portable-", StringComparison.OrdinalIgnoreCase))
+        {
+            return IsNetStandardPortable(tfm["portable-".Length..]);
+        }
+
         var modern = ModernNet().Match(tfm);
         return modern.Success && int.Parse(modern.Groups["major"].Value, CultureInfo.InvariantCulture) >= 5;
+    }
+
+    /// <summary>
+    /// A portable class library profile (e.g. <c>net45+win8+wpa81</c>) is consumable by modern .NET when it includes
+    /// .NET Framework 4.5+ and a Windows 8 / Windows Phone 8.1 store target - NuGet maps such profiles to netstandard1.x.
+    /// </summary>
+    private static bool IsNetStandardPortable(string profile)
+    {
+        var members = profile.Split('+', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var hasNet45 = members.Any(m => NetFramework4().Match(m) is { Success: true } match
+                                        && int.Parse(match.Groups["minor"].Value[..1], CultureInfo.InvariantCulture) >= 5);
+        return hasNet45 && members.Any(m => NetStandardPortableMembers.Contains(m, StringComparer.OrdinalIgnoreCase));
     }
 
     /// <summary>True for a modern TFM restricted to Windows (e.g. net8.0-windows).</summary>

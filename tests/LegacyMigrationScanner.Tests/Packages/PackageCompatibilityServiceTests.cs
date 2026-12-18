@@ -58,15 +58,98 @@ public class PackageCompatibilityServiceTests
         Assert.Contains("1.1.0", result.Reason);
     }
 
+    private static readonly byte[] Dll = [0x4D, 0x5A];
+
     [Fact]
-    public async Task NuspecWithoutFrameworkGroups_IsUnknown()
+    public async Task NuspecWithoutFrameworkGroups_UsesLibFolders()
+    {
+        var feed = new FakeNuGetFeed()
+            .WithPackage("Contoso.Old", ("1.0.0", []))
+            .WithNupkg("Contoso.Old", "1.0.0", TestHelpers.Nupkg(
+                ("lib/net40/Contoso.Old.dll", Dll),
+                ("lib/netstandard2.0/Contoso.Old.dll", Dll)));
+
+        var result = await ResolveAsync(feed, "Contoso.Old", "1.0.0");
+
+        Assert.Equal(PackageStatus.Compatible, result.Status);
+        Assert.Equal("netstandard2.0", Assert.Single(result.ModernFrameworks));
+        Assert.Contains("lib/", result.Reason);
+    }
+
+    [Fact]
+    public async Task NuspecWithoutFrameworkGroups_LibRootAssemblies_AreNetFrameworkOnly()
+    {
+        var feed = new FakeNuGetFeed()
+            .WithPackage("Contoso.Old", ("1.0.0", []))
+            .WithNupkg("Contoso.Old", "1.0.0", TestHelpers.Nupkg(("lib/Contoso.Old.dll", Dll)));
+
+        var result = await ResolveAsync(feed, "Contoso.Old", "1.0.0");
+
+        Assert.Equal(PackageStatus.Incompatible, result.Status);
+        Assert.Contains(".NETFramework", result.Reason);
+        Assert.Contains("from lib/ folders", result.Reason);
+    }
+
+    [Fact]
+    public async Task NuspecWithoutFrameworkGroups_NewerVersionWithModernLib_IsUpgrade()
+    {
+        var feed = new FakeNuGetFeed()
+            .WithPackage("Contoso.Old", ("1.0.0", []), ("2.0.0", []))
+            .WithNupkg("Contoso.Old", "1.0.0", TestHelpers.Nupkg(("lib/net45/Contoso.Old.dll", Dll)))
+            .WithNupkg("Contoso.Old", "2.0.0", TestHelpers.Nupkg(("lib/portable-net45%2Bwin8%2Bwpa81/Contoso.Old.dll", Dll)));
+
+        var result = await ResolveAsync(feed, "Contoso.Old", "1.0.0");
+
+        Assert.Equal(PackageStatus.UpgradeRequired, result.Status);
+        Assert.Equal("2.0.0", result.RecommendedVersion);
+        Assert.Equal("portable-net45+win8+wpa81", Assert.Single(result.ModernFrameworks));
+    }
+
+    [Fact]
+    public async Task UpgradeFoundInNuspec_IsNotAttributedToLibFolders()
+    {
+        var feed = new FakeNuGetFeed()
+            .WithPackage("Contoso.Old", ("1.0.0", []), ("2.0.0", [".NETStandard2.0"]))
+            .WithNupkg("Contoso.Old", "1.0.0", TestHelpers.Nupkg(("lib/net45/Contoso.Old.dll", Dll)));
+
+        var result = await ResolveAsync(feed, "Contoso.Old", "1.0.0");
+
+        Assert.Equal(PackageStatus.UpgradeRequired, result.Status);
+        Assert.Null(result.Reason);
+    }
+
+    [Fact]
+    public async Task NuspecWithoutFrameworkGroups_ContentOnlyPackage_IsUnknown()
+    {
+        var feed = new FakeNuGetFeed()
+            .WithPackage("Contoso.Scripts", ("1.0.0", []))
+            .WithNupkg("Contoso.Scripts", "1.0.0", TestHelpers.Nupkg(("content/Scripts/contoso.js", [0x2F])));
+
+        var result = await ResolveAsync(feed, "Contoso.Scripts", "1.0.0");
+
+        Assert.Equal(PackageStatus.Unknown, result.Status);
+        Assert.Contains("content, build or tools only", result.Reason);
+    }
+
+    [Fact]
+    public async Task NuspecWithoutFrameworkGroups_NupkgUnavailable_IsUnknown()
     {
         var feed = new FakeNuGetFeed().WithPackage("Contoso.Old", ("1.0.0", []));
 
         var result = await ResolveAsync(feed, "Contoso.Old", "1.0.0");
 
         Assert.Equal(PackageStatus.Unknown, result.Status);
-        Assert.Contains("no target frameworks", result.Reason);
+        Assert.Contains("could not be read", result.Reason);
+    }
+
+    [Fact]
+    public async Task NuspecWithFrameworkGroups_DoesNotDownloadNupkg()
+    {
+        var feed = new FakeNuGetFeed().WithPackage("Contoso.Json", ("2.1.0", [".NETStandard2.0"]));
+
+        await ResolveAsync(feed, "Contoso.Json", "2.1.0");
+
+        Assert.DoesNotContain(feed.Requests, u => u.AbsoluteUri.EndsWith(".nupkg", StringComparison.Ordinal));
     }
 
     [Fact]

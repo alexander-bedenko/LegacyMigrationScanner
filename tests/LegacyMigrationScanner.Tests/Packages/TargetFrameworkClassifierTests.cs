@@ -14,7 +14,11 @@ public class TargetFrameworkClassifierTests
     [InlineData(".NETFramework4.5", false)]
     [InlineData("net45", false)]
     [InlineData("net481", false)]
-    [InlineData("portable-net45+win8", false)]
+    [InlineData("portable-net45+win8", true)]
+    [InlineData("portable-net45+win8+wpa81+wp8", true)]
+    [InlineData("portable-net451+netcore451", true)]
+    [InlineData("portable-net403+sl5+win8", false)]
+    [InlineData("portable-net45+sl5", false)]
     [InlineData("", false)]
     [InlineData(null, false)]
     public void IsModern_ClassifiesShortAndLongForms(string? tfm, bool expected) =>

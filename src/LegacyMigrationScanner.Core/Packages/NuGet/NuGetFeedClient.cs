@@ -17,12 +17,16 @@ public sealed record NuspecFrameworks(IReadOnlyList<string> TargetFrameworks)
         [.. TargetFrameworks.Where(TargetFrameworkClassifier.IsModern).Select(TargetFrameworkClassifier.ToShortName).Distinct(StringComparer.OrdinalIgnoreCase)];
 
     public bool SupportsModern => Modern.Count > 0;
+
+    /// <summary>True when the frameworks were inferred from the .nupkg's lib/ and ref/ folders rather than the nuspec.</summary>
+    public bool FromPackageLayout { get; init; }
 }
 
 /// <summary>
 /// Thin client for one NuGet V3 feed (nuget.org, Azure Artifacts, GitHub Packages, ...).
 /// Uses the service index to locate the flat container (PackageBaseAddress/3.0.0) and reads
-/// version lists and nuspecs from it - two small JSON/XML requests per package, no nupkg downloads.
+/// version lists and nuspecs from it - two small JSON/XML requests per package. A .nupkg is downloaded only when
+/// its nuspec declares no target frameworks (see <see cref="GetLayoutFrameworksAsync"/>).
 /// </summary>
 public sealed class NuGetFeedClient
 {
@@ -121,6 +125,50 @@ public sealed class NuGetFeedClient
         await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
         await stream.CopyToAsync(destination, cancellationToken);
         return true;
+    }
+
+    /// <summary>
+    /// Downloads a version's .nupkg (at most <paramref name="maxBytes"/>, in memory) and infers its target frameworks from
+    /// the lib/ and ref/ folders; null if that version does not exist on this feed.
+    /// </summary>
+    /// <exception cref="InvalidDataException">The package is larger than <paramref name="maxBytes"/> or is not a valid archive.</exception>
+    public async Task<NuspecFrameworks?> GetLayoutFrameworksAsync(string packageId, string version, long maxBytes, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(packageId);
+        ArgumentNullException.ThrowIfNull(version);
+        var baseAddress = await _baseAddress.Value.WaitAsync(cancellationToken);
+        var id = Uri.EscapeDataString(packageId.ToLowerInvariant());
+        var normalized = Uri.EscapeDataString(NuGetVersion.Normalize(version));
+        var url = new Uri(baseAddress, $"{id}/{normalized}/{id}.{normalized}.nupkg");
+
+        using var response = await SendAsync(url, cancellationToken);
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        response.EnsureSuccessStatusCode();
+        if (response.Content.Headers.ContentLength > maxBytes)
+        {
+            throw new InvalidDataException($"Package is larger than {maxBytes / (1024 * 1024)} MB; not inspected");
+        }
+
+        await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+        using var buffer = new MemoryStream();
+        var chunk = new byte[81920];
+        int read;
+        while ((read = await stream.ReadAsync(chunk, cancellationToken)) > 0)
+        {
+            if (buffer.Length + read > maxBytes)
+            {
+                throw new InvalidDataException($"Package is larger than {maxBytes / (1024 * 1024)} MB; not inspected");
+            }
+
+            buffer.Write(chunk, 0, read);
+        }
+
+        buffer.Position = 0;
+        return new NuspecFrameworks(PackageLayout.ReadFrameworks(buffer)) { FromPackageLayout = true };
     }
 
     internal static List<string> ParseTargetFrameworks(XDocument nuspec)

@@ -5,6 +5,15 @@ versioning: [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Packages whose nuspec declares no target frameworks (common for old packages) are no longer reported as Unknown:
+  the .nupkg (up to 64 MB) is downloaded and its `lib/<tfm>/` and `ref/<tfm>/` folders decide the status; assemblies
+  directly in `lib/` count as .NET Framework. Content-, build- and tools-only packages stay Unknown with a clearer reason.
+
+### Changed
+- Portable class library profiles that include .NET Framework 4.5+ and a Windows 8 / Windows Phone 8.1 target
+  (e.g. `portable-net45+win8+wpa81`) count as modern-compatible, matching NuGet's PCL-to-netstandard mapping.
+
 ## [0.5.1] - 2026-12-17
 
 ### Security
