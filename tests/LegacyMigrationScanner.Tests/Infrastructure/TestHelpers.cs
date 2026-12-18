@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Reflection;
 using LegacyMigrationScanner.Core;
 using LegacyMigrationScanner.Core.Analyzers;
@@ -69,6 +70,22 @@ internal static class TestHelpers
         }
 
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
+    }
+
+    /// <summary>Builds an in-memory .nupkg (zip) with the given entries.</summary>
+    public static byte[] Nupkg(params (string Name, byte[] Content)[] entries)
+    {
+        using var buffer = new MemoryStream();
+        using (var zip = new ZipArchive(buffer, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            foreach (var (name, content) in entries)
+            {
+                using var stream = zip.CreateEntry(name).Open();
+                stream.Write(content);
+            }
+        }
+
+        return buffer.ToArray();
     }
 
     public static string CreateTempDirectory()

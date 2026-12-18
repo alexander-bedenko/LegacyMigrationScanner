@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using LegacyMigrationScanner.Core.Deep;
 using LegacyMigrationScanner.Tests.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,20 +12,7 @@ public sealed class ReferenceAssemblyProviderTests : IDisposable
 
     public void Dispose() => Directory.Delete(_cache, recursive: true);
 
-    private static byte[] Nupkg(params (string Name, byte[] Content)[] entries)
-    {
-        using var buffer = new MemoryStream();
-        using (var zip = new ZipArchive(buffer, ZipArchiveMode.Create, leaveOpen: true))
-        {
-            foreach (var (name, content) in entries)
-            {
-                using var stream = zip.CreateEntry(name).Open();
-                stream.Write(content);
-            }
-        }
-
-        return buffer.ToArray();
-    }
+    private static byte[] Nupkg(params (string Name, byte[] Content)[] entries) => TestHelpers.Nupkg(entries);
 
     private static byte[] RealMscorlib() => File.ReadAllBytes(Path.Combine(TestHelpers.Net48ReferenceAssemblies, "mscorlib.dll"));
 

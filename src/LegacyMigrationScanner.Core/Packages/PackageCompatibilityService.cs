@@ -143,6 +143,9 @@ public sealed class PackageCompatibilityService : IPackageCompatibilityService
             };
     }
 
+    /// <summary>Upper bound for a .nupkg downloaded to read its lib/ folders (metadata-less packages only).</summary>
+    internal const long MaxInspectedPackageBytes = 64L * 1024 * 1024;
+
     /// <summary>Returns null when the package does not exist on this feed.</summary>
     internal static async Task<PackageCompatibility?> EvaluateAsync(PackageIdentity package, NuGetFeedClient source, CancellationToken cancellationToken)
     {
@@ -153,8 +156,10 @@ public sealed class PackageCompatibilityService : IPackageCompatibilityService
         }
 
         var origin = source.ServiceIndex.AbsoluteUri;
+        string? inspectionFailure = null;
+
         var current = versions.FirstOrDefault(v => NuGetVersion.Normalize(v) == NuGetVersion.Normalize(package.Version));
-        var currentFrameworks = current is null ? null : await source.GetFrameworksAsync(package.Id, current, cancellationToken);
+        var currentFrameworks = current is null ? null : await FrameworksAsync(current);
         if (currentFrameworks?.SupportsModern == true)
         {
             return Result(PackageStatus.Compatible, currentFrameworks);
@@ -164,7 +169,7 @@ public sealed class PackageCompatibilityService : IPackageCompatibilityService
         var latest = (stable.Count > 0 ? stable : versions).Max(NuGetVersion.Comparer)!;
         var latestFrameworks = current is not null && NuGetVersion.Compare(latest, current) == 0
             ? currentFrameworks
-            : await source.GetFrameworksAsync(package.Id, latest, cancellationToken);
+            : await FrameworksAsync(latest);
 
         if (latestFrameworks?.SupportsModern == true)
         {
@@ -175,14 +180,51 @@ public sealed class PackageCompatibilityService : IPackageCompatibilityService
         {
             return Result(PackageStatus.Unknown, latestFrameworks) with
             {
-                Reason = "Package metadata declares no target frameworks; inspect the package's lib/ folders manually",
+                Reason = inspectionFailure is null
+                    ? "Package declares no target frameworks and has no lib/ or ref/ assemblies (content, build or tools only)"
+                    : "Package metadata declares no target frameworks and its lib/ folders could not be read: " + inspectionFailure,
             };
         }
 
+        // Explain with the version whose frameworks are known (the latest one may have none, e.g. a tools-only release).
+        var (shownVersion, shownFrameworks) = latestFrameworks is { HasFrameworkInfo: true } || currentFrameworks is null
+            ? ("Latest version " + latest, latestFrameworks)
+            : ("Version " + current, currentFrameworks);
         return Result(PackageStatus.Incompatible, latestFrameworks) with
         {
-            Reason = $"Latest version {latest} targets only: {string.Join(", ", latestFrameworks?.TargetFrameworks ?? [])}",
+            Reason = $"{shownVersion} targets only: {string.Join(", ", shownFrameworks?.TargetFrameworks ?? [])}"
+                     + (shownFrameworks?.FromPackageLayout == true ? " (from lib/ folders)" : string.Empty),
         };
+
+        // Nuspec groups first; old packages without them fall back to the .nupkg folder layout.
+        async Task<NuspecFrameworks?> FrameworksAsync(string version)
+        {
+            var nuspec = await source.GetFrameworksAsync(package.Id, version, cancellationToken);
+            if (nuspec is not { HasFrameworkInfo: false })
+            {
+                return nuspec;
+            }
+
+            try
+            {
+                var layout = await source.GetLayoutFrameworksAsync(package.Id, version, MaxInspectedPackageBytes, cancellationToken);
+                if (layout is { HasFrameworkInfo: true })
+                {
+                    return layout;
+                }
+
+                if (layout is null)
+                {
+                    inspectionFailure ??= "the .nupkg is not available on the feed";
+                }
+            }
+            catch (InvalidDataException ex)
+            {
+                inspectionFailure ??= ex.Message;
+            }
+
+            return nuspec;
+        }
 
         PackageCompatibility Result(PackageStatus status, NuspecFrameworks? frameworks) => new()
         {
@@ -191,6 +233,9 @@ public sealed class PackageCompatibilityService : IPackageCompatibilityService
             Status = status,
             Origin = origin,
             ModernFrameworks = frameworks?.Modern ?? [],
+            Reason = frameworks?.FromPackageLayout == true && status is PackageStatus.Compatible or PackageStatus.UpgradeRequired
+                ? "Target frameworks inferred from the package's lib/ and ref/ folders (nuspec declares none)"
+                : null,
         };
     }
 
