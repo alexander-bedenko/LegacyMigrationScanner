@@ -5,6 +5,8 @@ versioning: [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-18
+
 ### Added
 - Packages whose nuspec declares no target frameworks (common for old packages) are no longer reported as Unknown:
   the .nupkg (up to 64 MB) is downloaded and its `lib/<tfm>/` and `ref/<tfm>/` folders decide the status; assemblies
@@ -101,7 +103,8 @@ versioning: [SemVer](https://semver.org/).
 - Effort model (log/linear scaling, P50/P90) and migration waves (topological order).
 - Synthetic .NET Framework 4.8 fixture solution and xUnit test suite.
 
-[Unreleased]: https://github.com/alexander-bedenko/LegacyMigrationScanner/compare/v0.5.1...HEAD
+[Unreleased]: https://github.com/alexander-bedenko/LegacyMigrationScanner/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/alexander-bedenko/LegacyMigrationScanner/compare/v0.5.1...v0.6.0
 [0.5.1]: https://github.com/alexander-bedenko/LegacyMigrationScanner/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/alexander-bedenko/LegacyMigrationScanner/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/alexander-bedenko/LegacyMigrationScanner/compare/v0.3.0...v0.4.0
