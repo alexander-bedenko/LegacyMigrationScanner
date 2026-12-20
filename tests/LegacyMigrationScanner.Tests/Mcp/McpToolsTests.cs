@@ -64,7 +64,7 @@ public sealed class McpToolsTests : IAsyncLifetime
 
         Assert.Equal(all.Total, all.Returned);
         Assert.All(critical.Findings, f => Assert.Equal(Severity.Critical, f.Severity));
-        Assert.Equal(17, critical.Total);
+        Assert.Equal(16, critical.Total);
         Assert.Equal(5, page.Returned);
         Assert.True(page.HasMore);
         Assert.Equal(all.Findings[5], page.Findings[0]);

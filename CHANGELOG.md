@@ -5,6 +5,12 @@ versioning: [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- LMS210 no longer counts client-side WCF contracts as server contracts: a `[ServiceContract]` is skipped when a
+  `ClientBase<T>` / `DuplexClientBase<T>` in the same file wraps it, when svcutil / dotnet-svcutil generated it
+  (`[GeneratedCode]`), or when the file is under `Service References/` or `Connected Services/`. Client proxies stay
+  reported as LMS211.
+
 ## [0.6.0] - 2026-12-18
 
 ### Added

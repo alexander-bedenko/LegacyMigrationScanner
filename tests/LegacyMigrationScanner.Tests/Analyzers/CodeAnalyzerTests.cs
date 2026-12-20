@@ -86,11 +86,49 @@ public class CodeAnalyzerTests
             class Host { void Run() { var h = new ServiceHost(typeof(object)); var f = new ChannelFactory<IA>(); } }
             """);
 
+        // IA is wrapped by a ClientBase<IA> proxy in this file: client side, covered by LMS211 only.
         var contracts = Assert.Single(findings, f => f.RuleId == "LMS210");
-        Assert.Equal(2, contracts.Count);
-        Assert.Equal("IA, IB", contracts.Detail);
+        Assert.Equal(1, contracts.Count);
+        Assert.Equal("IB", contracts.Detail);
         Assert.Equal(2, Assert.Single(findings, f => f.RuleId == "LMS211").Count);
         Assert.Single(findings, f => f.RuleId == "LMS212");
+    }
+
+    [Fact]
+    public void ContractWithChannelFactoryOnly_StaysServerSide()
+    {
+        var findings = Analyze("""
+            using System.ServiceModel;
+            [ServiceContract] interface IA { }
+            class Caller { void M() { var f = new ChannelFactory<IA>(); } }
+            """);
+
+        Assert.Equal("IA", Assert.Single(findings, f => f.RuleId == "LMS210").Detail);
+    }
+
+    [Theory]
+    [InlineData("System.ServiceModel")]
+    [InlineData("Microsoft.Tools.ServiceModel.Svcutil")]
+    public void SvcutilGeneratedContract_IsClientSide(string generator)
+    {
+        var findings = Analyze($$"""
+            [System.CodeDom.Compiler.GeneratedCodeAttribute("{{generator}}", "4.0.0.0")]
+            [System.ServiceModel.ServiceContractAttribute(ConfigurationName = "Billing.IBillingService")]
+            public interface IBillingService { }
+            """);
+
+        Assert.DoesNotContain(findings, f => f.RuleId == "LMS210");
+    }
+
+    [Theory]
+    [InlineData(@"Service References\Billing\Reference.cs")]
+    [InlineData("Connected Services/Billing/Reference.cs")]
+    public void ContractInServiceReferenceFolder_IsClientSide(string file)
+    {
+        var findings = CodeAnalyzer.AnalyzeSource(
+            "[System.ServiceModel.ServiceContract] public interface IBillingService { }", "P", file, TestHelpers.Context()).ToList();
+
+        Assert.DoesNotContain(findings, f => f.RuleId == "LMS210");
     }
 
     [Fact]
