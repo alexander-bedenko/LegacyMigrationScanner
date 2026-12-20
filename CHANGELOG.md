@@ -5,6 +5,8 @@ versioning: [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-20
+
 ### Fixed
 - LMS210 no longer counts client-side WCF contracts as server contracts: a `[ServiceContract]` is skipped when a
   `ClientBase<T>` / `DuplexClientBase<T>` in the same file wraps it, when svcutil / dotnet-svcutil generated it
@@ -113,7 +115,8 @@ versioning: [SemVer](https://semver.org/).
 - Effort model (log/linear scaling, P50/P90) and migration waves (topological order).
 - Synthetic .NET Framework 4.8 fixture solution and xUnit test suite.
 
-[Unreleased]: https://github.com/alexander-bedenko/LegacyMigrationScanner/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/alexander-bedenko/LegacyMigrationScanner/compare/v0.6.1...HEAD
+[0.6.1]: https://github.com/alexander-bedenko/LegacyMigrationScanner/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/alexander-bedenko/LegacyMigrationScanner/compare/v0.5.1...v0.6.0
 [0.5.1]: https://github.com/alexander-bedenko/LegacyMigrationScanner/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/alexander-bedenko/LegacyMigrationScanner/compare/v0.4.0...v0.5.0
