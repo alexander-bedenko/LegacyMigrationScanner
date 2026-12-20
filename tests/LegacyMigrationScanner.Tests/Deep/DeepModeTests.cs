@@ -30,8 +30,8 @@ public class DeepModeTests
         Assert.False(syntax.Deep);
         Assert.True(deep.Deep);
 
-        // Syntax mode: `using System.Web;` for HttpUtility counts as a System.Web dependency, MSMQ goes unnoticed.
-        Assert.Contains(syntax.Findings, f => f.File == Notifications && f.RuleId == "LMS110");
+        // Syntax mode: `using System.Web;` for HttpUtility alone is not a blocker; MSMQ goes unnoticed.
+        Assert.DoesNotContain(syntax.Findings, f => f.File == Notifications && f.RuleId == "LMS110");
         Assert.DoesNotContain(syntax.Findings, f => f.RuleId == "LMS310");
 
         // Deep mode: HttpUtility exists on modern .NET; System.Messaging does not.
@@ -72,7 +72,7 @@ public class DeepModeTests
 
         Assert.True(result.Deep);
         Assert.Contains(result.Warnings, w => w.Contains("reference assemblies are unavailable", StringComparison.Ordinal));
-        Assert.Contains(result.Findings, f => f.File == Notifications && f.RuleId == "LMS110"); // syntax rule still applies
+        Assert.Contains(result.Findings, f => f.File == "LegacyShop.Web/Global.asax.cs" && f.RuleId == "LMS110"); // syntax rule still applies
         Assert.DoesNotContain(result.Findings, f => f.RuleId == "LMS310");
     }
 

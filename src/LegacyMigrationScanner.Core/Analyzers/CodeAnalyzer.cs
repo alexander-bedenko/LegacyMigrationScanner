@@ -1,3 +1,4 @@
+using System.Reflection;
 using LegacyMigrationScanner.Core.Model;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -11,6 +12,29 @@ namespace LegacyMigrationScanner.Core.Analyzers;
 /// </summary>
 public sealed class CodeAnalyzer : IProjectAnalyzer
 {
+    /// <summary>System.Web types that still exist in modern .NET (System.Web.HttpUtility.dll): using them is not a blocker.</summary>
+    internal static readonly IReadOnlySet<string> ModernSystemWebTypes = new HashSet<string>(StringComparer.Ordinal) { "HttpUtility" };
+
+    /// <summary>Public types of the root System.Web namespace in .NET Framework 4.8 (embedded list).</summary>
+    internal static readonly IReadOnlySet<string> SystemWebTypes = LoadSystemWebTypes();
+
+    private static HashSet<string> LoadSystemWebTypes()
+    {
+        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("LegacyMigrationScanner.system-web-types.txt")
+                           ?? throw new InvalidOperationException("Embedded system-web-types.txt is missing.");
+        using var reader = new StreamReader(stream);
+        var types = new HashSet<string>(StringComparer.Ordinal);
+        while (reader.ReadLine() is { } line)
+        {
+            if (line.Length > 0 && !line.StartsWith('#'))
+            {
+                types.Add(line.Trim());
+            }
+        }
+
+        return types;
+    }
+
     public IEnumerable<Finding> Analyze(ProjectInfo project, AnalysisContext context)
     {
         // In deep mode SemanticCodeAnalyzer reports System.Web usage by symbol (LMS110), so the namespace match is skipped.
@@ -40,6 +64,7 @@ public sealed class CodeAnalyzer : IProjectAnalyzer
         var walker = new LegacyApiWalker(semanticSystemWeb ? SemanticCodeAnalyzer.SystemWebRule : null);
         walker.Visit(tree.GetRoot());
         walker.ReportServiceContracts(IsServiceReferenceFile(file));
+        walker.ReportSystemWebUsing();
 
         return walker.Hits
             .OrderBy(h => h.Key, StringComparer.Ordinal)
@@ -82,18 +107,33 @@ public sealed class CodeAnalyzer : IProjectAnalyzer
         private readonly HashSet<string> _usingRulesInFile = new(StringComparer.Ordinal);
         private readonly List<(AttributeSyntax Node, string? Owner, bool Generated)> _contracts = [];
         private readonly HashSet<string> _clientContracts = new(StringComparer.Ordinal);
+        private UsingDirectiveSyntax? _systemWebUsing;
+        private bool _usesLegacySystemWebType;
 
         public Dictionary<string, Hit> Hits { get; } = new(StringComparer.Ordinal);
 
         public override void VisitUsingDirective(UsingDirectiveSyntax node)
         {
             var ns = node.NamespaceOrType.ToString();
+            if (ns == "System.Web")
+            {
+                // Decided at the end of the file: the namespace itself still exists in modern .NET (HttpUtility).
+                _systemWebUsing ??= node;
+                return;
+            }
+
             var rule = MatchNamespace(ns);
             if (rule is not null && _usingRulesInFile.Add(rule))
             {
                 Add(rule, node, ns);
             }
             // Do not descend: names inside using directives are not code usages.
+        }
+
+        public override void VisitIdentifierName(IdentifierNameSyntax node)
+        {
+            CheckSystemWebType(node.Identifier.ValueText, node);
+            base.VisitIdentifierName(node);
         }
 
         public override void VisitQualifiedName(QualifiedNameSyntax node)
@@ -168,6 +208,7 @@ public sealed class CodeAnalyzer : IProjectAnalyzer
 
         public override void VisitGenericName(GenericNameSyntax node)
         {
+            CheckSystemWebType(node.Identifier.ValueText, node);
             if (node.Identifier.ValueText is "ClientBase" or "ChannelFactory" or "DuplexClientBase")
             {
                 Add("LMS211", node, node.Identifier.ValueText);
@@ -221,6 +262,30 @@ public sealed class CodeAnalyzer : IProjectAnalyzer
             }
         }
 
+        /// <summary>
+        /// LMS110 for <c>using System.Web;</c> only when the file names a System.Web type that modern .NET lacks: a file that
+        /// uses just HttpUtility (or nothing from the namespace) compiles unchanged.
+        /// </summary>
+        public void ReportSystemWebUsing()
+        {
+            if (_systemWebUsing is not null && _usesLegacySystemWebType && _usingRulesInFile.Add("LMS110"))
+            {
+                Add("LMS110", _systemWebUsing, "System.Web");
+            }
+        }
+
+        private void CheckSystemWebType(string name, SyntaxNode node)
+        {
+            if (_systemWebUsing is null || _usesLegacySystemWebType || ModernSystemWebTypes.Contains(name))
+            {
+                return;
+            }
+
+            // [AspNetHostingPermission] names AspNetHostingPermissionAttribute.
+            _usesLegacySystemWebType = SystemWebTypes.Contains(name)
+                                       || (node.Parent is AttributeSyntax && SystemWebTypes.Contains(name + "Attribute"));
+        }
+
         // Proxy generators stamp the contract interface: svcutil / Add Service Reference with "System.ServiceModel",
         // dotnet-svcutil / Connected Services with "Microsoft.Tools.ServiceModel.Svcutil".
         private static readonly string[] WcfGenerators = ["System.ServiceModel", "Microsoft.Tools.ServiceModel.Svcutil", "dotnet-svcutil"];
@@ -251,7 +316,10 @@ public sealed class CodeAnalyzer : IProjectAnalyzer
             {
                 if (ns == prefix || ns.StartsWith(prefix + ".", StringComparison.Ordinal))
                 {
-                    return ruleId;
+                    // System.Web.HttpUtility (qualified or `using static`) exists in modern .NET.
+                    return ruleId == "LMS110" && ModernSystemWebTypes.Contains(ns.Split('.') is { Length: > 2 } parts ? parts[2] : "")
+                        ? null
+                        : ruleId;
                 }
             }
 
