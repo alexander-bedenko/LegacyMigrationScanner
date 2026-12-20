@@ -32,6 +32,9 @@ public class EndToEndTests
         {
             Assert.Contains(expected, rules);
         }
+
+        // OrdersController's IOrderServiceProxy is a client contract (ClientBase<T> in the same file).
+        Assert.DoesNotContain("LMS210", rules);
     }
 
     [Fact]
