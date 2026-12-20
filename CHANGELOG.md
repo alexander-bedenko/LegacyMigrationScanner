@@ -10,6 +10,10 @@ versioning: [SemVer](https://semver.org/).
   `ClientBase<T>` / `DuplexClientBase<T>` in the same file wraps it, when svcutil / dotnet-svcutil generated it
   (`[GeneratedCode]`), or when the file is under `Service References/` or `Connected Services/`. Client proxies stay
   reported as LMS211.
+- LMS110 without `--deep`: `using System.Web;` is reported only when the file names a System.Web type that modern
+  .NET lacks (`HttpContext`, `HttpCookie`, `HttpContextBase`, ...). Files that use only `HttpUtility`, or nothing from
+  the namespace, are no longer flagged; `System.Web.HttpUtility` qualified or via `using static` is not flagged either.
+  The type list comes from the .NET Framework 4.8 reference assemblies, and a test keeps it in sync.
 
 ## [0.6.0] - 2026-12-18
 

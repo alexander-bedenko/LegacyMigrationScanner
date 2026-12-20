@@ -13,6 +13,7 @@
   <ItemGroup>
     <EmbeddedResource Include="Rules\rules.json" LogicalName="LegacyMigrationScanner.rules.json" />
     <EmbeddedResource Include="Packages\known-packages.json" LogicalName="LegacyMigrationScanner.known-packages.json" />
+    <EmbeddedResource Include="Analyzers\system-web-types.txt" LogicalName="LegacyMigrationScanner.system-web-types.txt" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="LegacyMigrationScanner.Tests" />

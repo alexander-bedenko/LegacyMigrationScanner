@@ -47,7 +47,7 @@ public class CodeAnalyzerTests
     [Theory]
     [InlineData("using System.Web.Http;", "LMS111")]
     [InlineData("using System.Web.Mvc;", "LMS112")]
-    [InlineData("using System.Web;", "LMS110")]
+    [InlineData("using System.Web.UI;", "LMS110")]
     [InlineData("using Microsoft.Owin;", "LMS114")]
     [InlineData("using System.Runtime.Remoting.Channels;", "LMS300")]
     [InlineData("using System.Data.Entity;", "LMS402")]
@@ -129,6 +129,37 @@ public class CodeAnalyzerTests
             "[System.ServiceModel.ServiceContract] public interface IBillingService { }", "P", file, TestHelpers.Context()).ToList();
 
         Assert.DoesNotContain(findings, f => f.RuleId == "LMS210");
+    }
+
+    [Theory]
+    [InlineData("using System.Web;\nclass C { string M(string s) => HttpUtility.HtmlEncode(s); }")]
+    [InlineData("using System.Web;\nclass C { }")]
+    [InlineData("using static System.Web.HttpUtility;\nclass C { string M(string s) => UrlEncode(s); }")]
+    [InlineData("class C { string M(string s) => System.Web.HttpUtility.UrlEncode(s); }")]
+    public void SystemWeb_OnlyHttpUtility_IsNotABlocker(string source)
+    {
+        Assert.DoesNotContain(Analyze(source), f => f.RuleId == "LMS110");
+    }
+
+    [Theory]
+    [InlineData("using System.Web;\nclass C { HttpCookie Cookie; string M(string s) => HttpUtility.HtmlEncode(s); }")]
+    [InlineData("using System.Web;\nclass C { void M(HttpContextBase context) { } }")]
+    [InlineData("using System.Web;\n[AspNetHostingPermission(System.Security.Permissions.SecurityAction.Demand)] class C { }")]
+    [InlineData("class C { object M() => System.Web.HttpRuntime.Cache; }")]
+    [InlineData("using System.Web.Security;\nclass C { }")]
+    public void SystemWeb_LegacyTypes_AreReported(string source)
+    {
+        var finding = Assert.Single(Analyze(source), f => f.RuleId == "LMS110");
+        Assert.Equal(1, finding.Count);
+    }
+
+    [Fact]
+    public void SystemWebUsing_IsReportedOnItsLine()
+    {
+        var finding = Assert.Single(Analyze("using System;\nusing System.Web;\nclass C { HttpRequest R; }"), f => f.RuleId == "LMS110");
+
+        Assert.Equal(2, finding.Line);
+        Assert.Equal("System.Web", finding.Detail);
     }
 
     [Fact]

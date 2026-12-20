@@ -4,7 +4,7 @@ using System.Web;
 namespace LegacyShop.Data
 {
     // Deep-mode showcase (ADR 0005): MSMQ has no modern .NET implementation and no syntax rule;
-    // HttpUtility is a System.Web type that still exists on modern .NET (a syntax-mode false positive).
+    // HttpUtility is a System.Web type that still exists on modern .NET (not a blocker in either mode).
     public class OrderNotifications
     {
         private readonly MessageQueue _queue = new MessageQueue(@".\private$\orders");
