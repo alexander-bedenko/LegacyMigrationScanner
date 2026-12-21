@@ -45,6 +45,9 @@ Missing `HintPath` files (packages not restored) are reported as a warning; anal
 - Precision improves without new prerequisites; `--deep` needs network once (or a warm cache) and ~30 MB of disk.
 - The compilation is approximate: no MSBuild conditions, imports, generated code or conditional symbols beyond
   defaults. Unresolved symbols are simply not reported — deep mode never adds findings on guesses.
-- "Available on modern .NET" is judged against the runtime the tool runs on (net10.0), not the user's eventual target.
+- "Available on modern .NET" is judged against the runtime the tool runs on (net10.0) by default. Since 0.8.0,
+  `--target <tfm>` judges it against that target's targeting packs instead: `Microsoft.NETCore.App.Ref` (+
+  `Microsoft.WindowsDesktop.App.Ref` for `-windows`), latest stable patch, `ref/<tfm>` DLLs cached under `refasm`
+  forever, with a fallback to the tool runtime and a warning. Reports carry the target used (`deepTarget`).
 - Deep and syntax scans can differ (LMS110 suppressed, LMS310/607/608 added): compare baselines from the same mode.
   Reports state the mode.

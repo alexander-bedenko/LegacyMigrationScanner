@@ -47,6 +47,6 @@ Design notes:
 Release checklist: move Unreleased → `## [X.Y.Z] - date` + link refs at the bottom of CHANGELOG, bump `<Version>` in
 `Directory.Build.props`, regenerate `docs/sample-report.md`, merge, then tag the merge commit.
 
-Deep mode (stage 7): code in `Core/Deep/` + `SemanticCodeAnalyzer`/`BinaryReferenceAnalyzer`. Tests use
+Deep mode (stage 7): code in `Core/Deep/` + `SemanticCodeAnalyzer`/`BinaryReferenceAnalyzer`. API surface: `IModernApiCatalogProvider` (tool runtime, or `--target` targeting packs from NuGet). Tests use
 the restored `Microsoft.NETFramework.ReferenceAssemblies.net48` package (`TestHelpers.Net48ReferenceAssemblies`), never
 the network. All ROADMAP stages are done; next ideas go to the ROADMAP backlog.

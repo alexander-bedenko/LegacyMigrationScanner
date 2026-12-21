@@ -77,6 +77,25 @@ public class DeepModeTests
     }
 
     [Fact]
+    public async Task DeepTarget_IsReported_AndFallsBackWithWarningWhenUnavailable()
+    {
+        var defaultTarget = await DeepScan.Value;
+        Assert.Equal(ModernApiCatalog.Current.Target, defaultTarget.DeepTarget);
+
+        await using var services = TestHelpers.BuildServices(o =>
+        {
+            o.Deep = true;
+            o.TargetFramework = "net8.0";
+            o.ReferenceAssembliesDirectory = Path.Combine(Path.GetTempPath(), "lms-empty-" + Guid.NewGuid().ToString("N"));
+        });
+        var result = await services.GetRequiredService<IMigrationScanner>().ScanAsync(TestHelpers.FixtureSolution);
+
+        Assert.Equal(ModernApiCatalog.Current.Target, result.DeepTarget);
+        Assert.Contains(result.Warnings, w => w.Contains("Microsoft.NETCore.App.Ref for net8.0 is unavailable", StringComparison.Ordinal));
+        Assert.Null((await SyntaxScan.Value).DeepTarget);
+    }
+
+    [Fact]
     public void ModernApiCatalog_KnowsWhatSurvived()
     {
         var catalog = ModernApiCatalog.Current;

@@ -1,4 +1,5 @@
 using System.Globalization;
+using LegacyMigrationScanner.Core.Deep;
 using LegacyMigrationScanner.Core.Model;
 using LegacyMigrationScanner.Core.Packages.NuGet;
 using LegacyMigrationScanner.Core.Reporting;
@@ -45,6 +46,8 @@ internal sealed class CliOptions
         Analysis options:
               --deep                  Semantic analysis: compile projects against .NET Framework reference assemblies
                                       (downloaded once from the NuGet feed) and inspect vendored DLLs (ADR 0005)
+              --target <tfm>          With --deep: check API availability against this migration target, e.g. net8.0
+                                      or net8.0-windows (targeting packs downloaded once; default: the tool's runtime)
 
         Package options:
               --offline               Do not query NuGet feeds; use only the built-in package catalog
@@ -91,6 +94,7 @@ internal sealed class CliOptions
     public bool FailOnNew { get; private set; }
     public bool Offline { get; private set; }
     public bool Deep { get; private set; }
+    public string? TargetFramework { get; private set; }
     public IReadOnlyList<Uri> NuGetSources => _sources;
     public string? NuGetConfigPath { get; private set; }
 
@@ -197,7 +201,16 @@ internal sealed class CliOptions
             throw new ArgumentException("--fail-on-new requires --baseline <file>.");
         }
 
+        ValidateScannerOptions(options);
         return options;
+    }
+
+    private static void ValidateScannerOptions(CliOptions options)
+    {
+        if (options.TargetFramework is not null && !options.Deep && !options.ShowHelp)
+        {
+            throw new ArgumentException("--target applies to deep mode: add --deep.");
+        }
     }
 
     /// <summary>Options shared by scan and mcp: estimation, package resolution and logging.</summary>
@@ -217,6 +230,12 @@ internal sealed class CliOptions
                 return true;
             case "--deep":
                 options.Deep = true;
+                return true;
+            case "--target":
+                var target = Next(args, ref i, arg);
+                options.TargetFramework = ModernTargetFramework.TryParse(target) is not null
+                    ? target.Trim()
+                    : throw new ArgumentException($"Invalid --target '{target}': expected a modern .NET TFM such as net8.0 or net8.0-windows.");
                 return true;
             case "--nuget-source":
                 var raw = Next(args, ref i, arg);
@@ -263,6 +282,7 @@ internal sealed class CliOptions
             }
         }
 
+        ValidateScannerOptions(options);
         return options;
     }
 

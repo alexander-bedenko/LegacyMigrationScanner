@@ -11,19 +11,26 @@ namespace LegacyMigrationScanner.Core.Deep;
 /// </summary>
 public sealed class ModernApiCatalog
 {
-    private static readonly Lazy<ModernApiCatalog> CurrentRuntime = new(() => FromDirectory(RuntimeEnvironment.GetRuntimeDirectory()));
+    private static readonly Lazy<ModernApiCatalog> CurrentRuntime = new(() =>
+        FromDirectories([RuntimeEnvironment.GetRuntimeDirectory()],
+            $"net{Environment.Version.Major}.{Environment.Version.Minor}", "tool runtime " + Environment.Version));
 
     private readonly HashSet<string> _types;
 
-    private ModernApiCatalog(HashSet<string> types, string source)
+    private ModernApiCatalog(HashSet<string> types, string target, string source)
     {
         _types = types;
+        Target = target;
         Source = source;
     }
 
     /// <summary>The shared framework the tool runs on (Microsoft.NETCore.App of the current runtime).</summary>
     public static ModernApiCatalog Current => CurrentRuntime.Value;
 
+    /// <summary>Target framework the catalog describes, e.g. <c>net8.0</c> or <c>net8.0-windows</c>.</summary>
+    public string Target { get; }
+
+    /// <summary>Where the types came from, e.g. <c>Microsoft.NETCore.App.Ref 8.0.11</c> or <c>tool runtime 10.0.1</c>.</summary>
     public string Source { get; }
 
     public int TypeCount => _types.Count;
@@ -31,16 +38,23 @@ public sealed class ModernApiCatalog
     /// <summary>True if a public type with this metadata name (e.g. <c>System.Web.HttpUtility</c>) exists.</summary>
     public bool ContainsType(string fullName) => _types.Contains(fullName);
 
-    public static ModernApiCatalog FromDirectory(string directory)
+    public static ModernApiCatalog FromDirectory(string directory) => FromDirectories([directory], directory, directory);
+
+    /// <summary>Union of the public types of every DLL in the directories (e.g. NETCore.App + WindowsDesktop.App).</summary>
+    public static ModernApiCatalog FromDirectories(IReadOnlyCollection<string> directories, string target, string source)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(directory);
+        ArgumentNullException.ThrowIfNull(directories);
         var types = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var file in Directory.EnumerateFiles(directory, "*.dll"))
+        foreach (var directory in directories)
         {
-            AddTypes(file, types);
+            ArgumentException.ThrowIfNullOrWhiteSpace(directory);
+            foreach (var file in Directory.EnumerateFiles(directory, "*.dll"))
+            {
+                AddTypes(file, types);
+            }
         }
 
-        return new ModernApiCatalog(types, directory);
+        return new ModernApiCatalog(types, target, source);
     }
 
     private static void AddTypes(string file, HashSet<string> types)

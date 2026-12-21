@@ -138,6 +138,7 @@ internal static class CliApplication
         o.RulesOverridePath = options.RulesPath;
         o.Offline = options.Offline;
         o.Deep = options.Deep;
+        o.TargetFramework = options.TargetFramework;
         o.CacheDirectory = options.NoCache ? null : options.CacheDirectory ?? ScannerOptions.DefaultCacheDirectory;
         foreach (var source in options.NuGetSources)
         {

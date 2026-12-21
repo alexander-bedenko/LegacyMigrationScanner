@@ -47,6 +47,12 @@ public sealed class ScannerOptions
     public bool Deep { get; set; }
 
     /// <summary>
+    /// Migration target for deep mode, e.g. <c>net8.0</c> or <c>net8.0-windows</c>: .NET Framework types are checked
+    /// against that target's reference assemblies (downloaded once). Null: the runtime the tool runs on.
+    /// </summary>
+    public string? TargetFramework { get; set; }
+
+    /// <summary>
     /// Where downloaded .NET Framework reference assemblies are kept (immutable, never expire). Defaults to
     /// <c>refasm</c> under <see cref="CacheDirectory"/> (or the default cache directory when caching is disabled).
     /// </summary>

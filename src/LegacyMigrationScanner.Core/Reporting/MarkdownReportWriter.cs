@@ -19,7 +19,7 @@ public sealed class MarkdownReportWriter : IReportWriter
         w.WriteLine($"# Migration report: {r.Solution}");
         w.WriteLine();
         w.WriteLine($"Scanned {r.ScannedAt:yyyy-MM-dd HH:mm} with Legacy Migration Scanner {r.ToolVersion}" +
-                    (r.Deep ? " in deep mode (semantic analysis + binary references). " : ". ") +
+                    (r.Deep ? $" in deep mode (semantic analysis + binary references, APIs checked against {r.DeepTarget}). " : ". ") +
                     $"Estimate assumes {r.HoursPerPoint.ToString(inv)} h per point.");
         w.WriteLine();
 

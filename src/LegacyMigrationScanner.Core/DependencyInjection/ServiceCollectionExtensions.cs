@@ -25,7 +25,9 @@ public static class ServiceCollectionExtensions
 
         options.Validate(o => o.HoursPerPoint > 0, "HoursPerPoint must be positive.")
             .Validate(o => o.MaxConcurrentLookups > 0, "MaxConcurrentLookups must be positive.")
-            .Validate(o => o.NuGetSources.All(s => s.IsAbsoluteUri && s.Scheme is "https" or "http" or "file"), "NuGet sources must be absolute http(s) URLs.");
+            .Validate(o => o.NuGetSources.All(s => s.IsAbsoluteUri && s.Scheme is "https" or "http" or "file"), "NuGet sources must be absolute http(s) URLs.")
+            .Validate(o => o.TargetFramework is null || ModernTargetFramework.TryParse(o.TargetFramework) is not null,
+                "TargetFramework must be a modern .NET TFM such as net8.0 or net8.0-windows.");
 
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton(sp => RuleCatalog.LoadWithOverrides(sp.GetRequiredService<IOptions<ScannerOptions>>().Value.RulesOverridePath));
@@ -53,6 +55,7 @@ public static class ServiceCollectionExtensions
                 : ActivatorUtilities.CreateInstance<FilePackageCache>(sp));
         services.TryAddSingleton<IPackageCompatibilityService, PackageCompatibilityService>();
         services.TryAddSingleton<IReferenceAssemblyProvider, NuGetReferenceAssemblyProvider>();
+        services.TryAddSingleton<IModernApiCatalogProvider, NuGetModernApiCatalogProvider>();
         services.TryAddSingleton<IDeepModelBuilder, DeepModelBuilder>();
         services.TryAddSingleton<IMigrationScanner, MigrationScanner>();
 
