@@ -5,6 +5,11 @@ versioning: [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- LMS210 looks across the whole project instead of one file. A `[ServiceContract]` counts as client-side when a
+  `ClientBase<T>` / `DuplexClientBase<T>` anywhere in the project wraps it and no class in the project implements
+  it. A contract that a service class implements now stays server-side even when a proxy for it exists.
+
 ## [0.8.1] - 2026-12-21
 
 ### Fixed
