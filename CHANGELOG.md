@@ -5,6 +5,12 @@ versioning: [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Private NuGet feeds: `--nuget-config <file>` (also for `lms mcp`) uses the file's `packageSources` and
+  `packageSourceCredentials`. `ClearTextPassword` may reference `%ENV_VARS%`, and `NuGetPackageSourceCredentials_<name>`
+  overrides it. Credentials are sent as Basic auth only to the feed's own host over https and never appear in logs or
+  reports. A 401/403 now explains how to configure credentials instead of a bare status code (ADR 0006).
+
 ## [0.6.1] - 2026-12-20
 
 ### Fixed

@@ -212,6 +212,44 @@ public sealed class CliTests : IDisposable
     }
 
     [Fact]
+    public void NuGetConfig_FeedsFollowExplicitSources_AndCarryCredentials()
+    {
+        var config = Path.Combine(_output, "nuget.config");
+        File.WriteAllText(config, """
+            <configuration>
+              <packageSources>
+                <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
+                <add key="Contoso" value="https://pkgs.contoso.test/v3/index.json" />
+              </packageSources>
+              <packageSourceCredentials>
+                <Contoso><add key="Username" value="build" /><add key="ClearTextPassword" value="pat-value" /></Contoso>
+              </packageSourceCredentials>
+            </configuration>
+            """);
+        var options = CliOptions.Parse(["scan", "app.sln", "--nuget-source", "https://api.nuget.org/v3/index.json", "--nuget-config", config]);
+        options.NuGetConfig = Core.Packages.NuGet.NuGetConfigFile.Load(config, _ => null);
+        var scanner = new Core.ScannerOptions();
+
+        CliApplication.ConfigureScanner(scanner, options);
+
+        Assert.Equal(config, options.NuGetConfigPath);
+        Assert.Equal(["https://api.nuget.org/v3/index.json", "https://pkgs.contoso.test/v3/index.json"],
+            scanner.NuGetSources.Select(u => u.AbsoluteUri));
+        var (uri, credential) = Assert.Single(scanner.NuGetCredentials);
+        Assert.Equal("https://pkgs.contoso.test/v3/index.json", uri.AbsoluteUri);
+        Assert.Equal("pat-value", credential.Password);
+    }
+
+    [Fact]
+    public async Task MissingNuGetConfig_ReturnsInvalidArguments()
+    {
+        var (code, _, stderr) = await RunAsync("scan", TestHelpers.FixtureSolution, "--offline", "--nuget-config", Path.Combine(_output, "missing.config"));
+
+        Assert.Equal(ExitCodes.InvalidArguments, code);
+        Assert.Contains("--nuget-config", stderr, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task MissingSolution_ReturnsScanFailed()
     {
         var (code, _, stderr) = await RunAsync("scan", Path.Combine(_output, "missing.sln"), "-o", _output, "--offline");

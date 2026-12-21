@@ -9,8 +9,9 @@ Remoting), EF6/EDMX — with a transparent **effort estimate** and a **migration
 
 - **No build, no Visual Studio.** Projects are read as XML and C# is analyzed with Roslyn syntax trees,
   so it runs on Linux CI agents ([ADR 0001](docs/adr/0001-static-analysis-without-msbuild.md)).
-- **Package intelligence.** A curated catalog plus NuGet V3 lookups (nuget.org and private feeds), cached on disk
-  ([ADR 0002](docs/adr/0002-package-resolution-strategy.md)).
+- **Package intelligence.** A curated catalog plus NuGet V3 lookups (nuget.org and authenticated private feeds via
+  `nuget.config`), cached on disk ([ADR 0002](docs/adr/0002-package-resolution-strategy.md),
+  [ADR 0006](docs/adr/0006-private-feed-credentials.md)).
 - **CI-native output.** JSON (canonical), Markdown (step summary), SARIF 2.1.0 (GitHub code scanning), exit-code gates.
 - **Explainable estimates.** Per-rule points with log/linear scaling, P50/P90 ranges, calibration via rule overrides
   ([ADR 0003](docs/adr/0003-transparent-effort-model.md)).
@@ -54,10 +55,40 @@ lms scan <path> [options]
 | `--deep` | off | Semantic analysis + vendored DLL inspection (see *Deep mode*) |
 | `--offline` | off | Catalog only, no network |
 | `--nuget-source <url>` | nuget.org | NuGet V3 service index; repeatable, queried in order |
+| `--nuget-config <file>` | — | Feeds and credentials of a `nuget.config` (private feeds, see below) |
 | `--cache-dir <dir>` / `--no-cache` | `%LOCALAPPDATA%/LegacyMigrationScanner/cache` | Package lookup cache |
 | `-v, --verbosity <level>` | `minimal` | `quiet`, `minimal`, `normal`, `detailed` (logs go to stderr) |
 
 Exit codes: `0` success · `1` scan failed · `2` `--fail-on` / `--fail-on-new` threshold exceeded · `64` invalid arguments · `130` cancelled.
+
+### Private feeds
+
+Internal packages usually live on Azure Artifacts, GitHub Packages or ProGet. Without credentials such a feed answers
+401 and the packages end up `Unknown`. Point the scanner at a `nuget.config` and keep the token out of the file:
+
+```xml
+<configuration>
+  <packageSources>
+    <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
+    <add key="Contoso" value="https://pkgs.dev.azure.com/contoso/_packaging/internal/nuget/v3/index.json" />
+  </packageSources>
+  <packageSourceCredentials>
+    <Contoso>
+      <add key="Username" value="build" />
+      <add key="ClearTextPassword" value="%CONTOSO_FEED_PAT%" />
+    </Contoso>
+  </packageSourceCredentials>
+</configuration>
+```
+
+```bash
+CONTOSO_FEED_PAT=... lms scan Legacy.sln --nuget-config nuget.config
+```
+
+The standard `NuGetPackageSourceCredentials_<name>` variable (`Username=...;Password=...`) overrides the file, as in
+`dotnet restore`. Feeds are queried in order: `--nuget-source` ones first, then the config's. Credentials go only to the
+feed's own host over https and never appear in logs or reports. Only that one file is read: no machine-wide config
+merging, no encrypted `Password` values and no credential providers. See [ADR 0006](docs/adr/0006-private-feed-credentials.md).
 
 ### Baseline: gate only new blockers
 
@@ -150,7 +181,7 @@ Claude Desktop / other clients (`mcpServers` config):
 | `plan_migration` (prompt) | Asks the assistant to build a phased migration plan from the tools' output (engineering or management audience) |
 
 All tools are read-only. They only read inside the allowed roots: the server's working directory by default, or the
-`--root <dir>` options (repeatable). The package and estimation options of `scan` (`--offline`, `--nuget-source`,
+`--root <dir>` options (repeatable). The package and estimation options of `scan` (`--offline`, `--nuget-source`, `--nuget-config`,
 `--hours-per-point`, `--rules`, `--deep`, cache options) apply too. Logs go to stderr; stdout is the protocol. See
 [ADR 0004](docs/adr/0004-mcp-server.md).
 
