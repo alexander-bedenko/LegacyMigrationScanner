@@ -116,7 +116,7 @@ public sealed class NuGetModernApiCatalogProvider : IModernApiCatalogProvider
                 }
 
                 var normalized = NuGetVersion.Normalize(version);
-                NuGetReferenceAssemblyProvider.Publish(staging, Path.Combine(root, normalized));
+                NuGetReferenceAssemblyProvider.Publish(staging, Path.Combine(root, normalized), folder);
                 return (Path.Combine(root, normalized, folder), normalized, null);
             }
             catch (Exception ex) when (ex is HttpRequestException or IOException or InvalidDataException or UnauthorizedAccessException
@@ -153,7 +153,7 @@ public sealed class NuGetModernApiCatalogProvider : IModernApiCatalogProvider
         }
 
         var complete = Directory.EnumerateDirectories(root)
-            .Where(d => File.Exists(Path.Combine(d, NuGetReferenceAssemblyProvider.MarkerFile)) && Directory.Exists(Path.Combine(d, folder)))
+            .Where(d => NuGetReferenceAssemblyProvider.IsComplete(d, folder))
             .Select(Path.GetFileName)
             .OfType<string>();
         return LatestPatch(complete, target);
