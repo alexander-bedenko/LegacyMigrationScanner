@@ -49,6 +49,34 @@ public sealed class ReferenceAssemblyProviderTests : IDisposable
         Assert.Equal(requestsBefore, feed.Requests.Count);
     }
 
+    [Theory]
+    [InlineData(false)] // only the marker is left (a temp cleaner deleted the files)
+    [InlineData(true)]  // the folder exists but holds no DLLs
+    public async Task DamagedCache_IsDownloadedAgain(bool emptyFolder)
+    {
+        var root = Path.Combine(_cache, PackageId.ToUpperInvariant(), NuGetReferenceAssemblyProvider.PackageVersion);
+        Directory.CreateDirectory(emptyFolder ? Path.Combine(root, "build", ".NETFramework", "v4.8") : root);
+        File.WriteAllText(Path.Combine(root, ".complete"), "");
+        var feed = new FakeNuGetFeed().WithNupkg(PackageId, NuGetReferenceAssemblyProvider.PackageVersion, Nupkg(
+            ("build/.NETFramework/v4.8/mscorlib.dll", RealMscorlib())));
+
+        var directory = await Provider(feed).GetDirectoryAsync("v4.8", CancellationToken.None);
+
+        Assert.NotNull(directory);
+        Assert.True(File.Exists(Path.Combine(directory, "mscorlib.dll")));
+        Assert.Contains(feed.Requests, u => u.AbsoluteUri.EndsWith(".nupkg", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task DamagedCache_Offline_ReturnsNull_InsteadOfAMissingDirectory()
+    {
+        var root = Path.Combine(_cache, PackageId.ToUpperInvariant(), NuGetReferenceAssemblyProvider.PackageVersion);
+        Directory.CreateDirectory(root);
+        File.WriteAllText(Path.Combine(root, ".complete"), "");
+
+        Assert.Null(await Provider(new FakeNuGetFeed(), offline: true).GetDirectoryAsync("v4.8", CancellationToken.None));
+    }
+
     [Fact]
     public async Task Offline_WithoutCache_ReturnsNull_WithoutRequests()
     {

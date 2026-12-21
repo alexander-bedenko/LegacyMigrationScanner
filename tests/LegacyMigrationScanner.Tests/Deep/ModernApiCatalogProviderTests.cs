@@ -74,6 +74,22 @@ public sealed class ModernApiCatalogProviderTests : IDisposable
     }
 
     [Fact]
+    public async Task DamagedCachedPack_IsDownloadedAgain()
+    {
+        await GetAsync(FeedWithNetCore(), "net8.0");
+        var cached = Path.Combine(_cache, ModernTargetFramework.NetCorePackage.ToUpperInvariant(), "8.0.11");
+        Directory.Delete(Path.Combine(cached, "ref"), recursive: true); // marker left behind
+
+        var offline = await GetAsync(feed: null, "net8.0");
+        var online = await GetAsync(FeedWithNetCore(), "net8.0");
+
+        Assert.Same(ModernApiCatalog.Current, offline.Catalog);
+        Assert.NotNull(offline.Warning);
+        Assert.Null(online.Warning);
+        Assert.True(online.Catalog.ContainsType("Contoso.OnlyInNet8"));
+    }
+
+    [Fact]
     public async Task OfflineWithoutCache_FallsBackToToolRuntime_WithWarning()
     {
         var result = await GetAsync(feed: null, "net8.0");

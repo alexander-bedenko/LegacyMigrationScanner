@@ -5,6 +5,12 @@ versioning: [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- `--deep` crashed with "Could not find a part of the path" when the reference assembly cache (`<cache>/refasm`) kept
+  its `.complete` marker but lost its files, for example after a temp-folder cleanup. A cached package now counts only
+  if its DLLs are present. Otherwise it is downloaded again. If the cache cannot be repaired, deep mode falls back with
+  a warning. Affects .NET Framework reference assemblies (since 0.5.0) and `--target` targeting packs.
+
 ## [0.8.0] - 2026-12-21
 
 ### Added

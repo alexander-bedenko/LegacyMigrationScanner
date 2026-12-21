@@ -69,8 +69,9 @@ public sealed partial class NuGetReferenceAssemblyProvider : IReferenceAssemblyP
     {
         var packageId = $"Microsoft.NETFramework.ReferenceAssemblies.{tfm}";
         var root = Path.Combine(_options.ReferenceAssembliesDirectory, packageId.ToUpperInvariant(), PackageVersion);
-        var assemblies = Path.Combine(root, "build", ".NETFramework", versionFolder);
-        if (File.Exists(Path.Combine(root, MarkerFile)) && Directory.Exists(assemblies))
+        var content = Path.Combine("build", ".NETFramework", versionFolder);
+        var assemblies = Path.Combine(root, content);
+        if (IsComplete(root, content))
         {
             return assemblies;
         }
@@ -109,7 +110,7 @@ public sealed partial class NuGetReferenceAssemblyProvider : IReferenceAssemblyP
                         throw new InvalidDataException($"{packageId} has no build/.NETFramework/{versionFolder} folder.");
                     }
 
-                    Publish(staging, root);
+                    Publish(staging, root, content);
                     return assemblies;
                 }
                 finally
@@ -152,11 +153,27 @@ public sealed partial class NuGetReferenceAssemblyProvider : IReferenceAssemblyP
         }
     }
 
-    /// <summary>Moves a fully extracted folder into the cache and marks it complete; tolerates a concurrent winner.</summary>
-    internal static void Publish(string staging, string root)
+    /// <summary>
+    /// True when <paramref name="root"/> was published completely: the marker exists and <paramref name="content"/> still
+    /// holds DLLs. A marker alone is not enough - temp cleaners can delete the files and leave it behind.
+    /// </summary>
+    internal static bool IsComplete(string root, string content)
+    {
+        var directory = Path.Combine(root, content);
+        return File.Exists(Path.Combine(root, MarkerFile))
+               && Directory.Exists(directory)
+               && Directory.EnumerateFiles(directory, "*.dll").Any();
+    }
+
+    /// <summary>
+    /// Moves a fully extracted folder into the cache and marks it complete. An incomplete or damaged copy is replaced; a
+    /// complete copy published concurrently by another process wins. Throws <see cref="IOException"/> when the cache
+    /// cannot be written, so callers fall back instead of returning a missing directory.
+    /// </summary>
+    internal static void Publish(string staging, string root, string content)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(root)!);
-        if (Directory.Exists(root) && !File.Exists(Path.Combine(root, MarkerFile)))
+        if (Directory.Exists(root) && !IsComplete(root, content))
         {
             TryDelete(root);
         }
@@ -165,7 +182,7 @@ public sealed partial class NuGetReferenceAssemblyProvider : IReferenceAssemblyP
         {
             Directory.Move(staging, root);
         }
-        catch (IOException) when (File.Exists(Path.Combine(root, MarkerFile)))
+        catch (IOException) when (IsComplete(root, content))
         {
             return; // another process published it first
         }
