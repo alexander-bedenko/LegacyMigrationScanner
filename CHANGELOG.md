@@ -5,6 +5,8 @@ versioning: [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-12-21
+
 ### Fixed
 - LMS210 looks across the whole project instead of one file. A `[ServiceContract]` counts as client-side when a
   `ClientBase<T>` / `DuplexClientBase<T>` anywhere in the project wraps it and no class in the project implements
@@ -146,7 +148,8 @@ versioning: [SemVer](https://semver.org/).
 - Effort model (log/linear scaling, P50/P90) and migration waves (topological order).
 - Synthetic .NET Framework 4.8 fixture solution and xUnit test suite.
 
-[Unreleased]: https://github.com/alexander-bedenko/LegacyMigrationScanner/compare/v0.8.1...HEAD
+[Unreleased]: https://github.com/alexander-bedenko/LegacyMigrationScanner/compare/v0.8.2...HEAD
+[0.8.2]: https://github.com/alexander-bedenko/LegacyMigrationScanner/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/alexander-bedenko/LegacyMigrationScanner/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/alexander-bedenko/LegacyMigrationScanner/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/alexander-bedenko/LegacyMigrationScanner/compare/v0.6.1...v0.7.0
