@@ -94,6 +94,48 @@ public class CodeAnalyzerTests
         Assert.Single(findings, f => f.RuleId == "LMS212");
     }
 
+    private static List<Finding> AnalyzeProject(params (string File, string Text)[] files) =>
+        CodeAnalyzer.AnalyzeSources(files, "P", TestHelpers.Context()).ToList();
+
+    [Fact]
+    public void ContractProxiedInAnotherFile_IsClientSide()
+    {
+        var findings = AnalyzeProject(
+            ("Contracts/IBillingService.cs", "[System.ServiceModel.ServiceContract] public interface IBillingService { }"),
+            ("Clients/BillingClient.cs", "public class BillingClient : System.ServiceModel.ClientBase<IBillingService>, IBillingService { }"));
+
+        Assert.DoesNotContain(findings, f => f.RuleId == "LMS210");
+        Assert.Equal("Clients/BillingClient.cs", Assert.Single(findings, f => f.RuleId == "LMS211").File);
+    }
+
+    [Fact]
+    public void ContractImplementedByAService_StaysServerSide_EvenWhenAlsoProxied()
+    {
+        var findings = AnalyzeProject(
+            ("IOrderService.cs", "[System.ServiceModel.ServiceContract] public interface IOrderService { }"),
+            ("OrderService.cs", "public class OrderService : IOrderService { }"),
+            ("OrderClient.cs", "public class OrderClient : System.ServiceModel.ClientBase<IOrderService>, IOrderService { }"));
+
+        var contract = Assert.Single(findings, f => f.RuleId == "LMS210");
+        Assert.Equal("IOrderService.cs", contract.File);
+        Assert.Equal("IOrderService", contract.Detail);
+    }
+
+    [Fact]
+    public void ContractsAreClassifiedPerContract_AcrossFiles()
+    {
+        var findings = AnalyzeProject(
+            ("Contracts.cs", """
+                using System.ServiceModel;
+                [ServiceContract] public interface IUsed { }
+                [ServiceContract] public interface IServed { }
+                """),
+            ("Proxy.cs", "class UsedClient : System.ServiceModel.ClientBase<IUsed> { }"),
+            ("Host.cs", "class Served : IServed { }"));
+
+        Assert.Equal("IServed", Assert.Single(findings, f => f.RuleId == "LMS210").Detail);
+    }
+
     [Fact]
     public void ContractWithChannelFactoryOnly_StaysServerSide()
     {
