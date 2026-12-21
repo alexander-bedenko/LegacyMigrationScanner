@@ -5,6 +5,8 @@ versioning: [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-21
+
 ### Added
 - `--target <tfm>` for `--deep` (scan and `lms mcp`) checks .NET Framework types against a migration target
   (`net8.0`, `net8.0-windows`, ...) instead of the tool's runtime. The targeting packs (`Microsoft.NETCore.App.Ref`,
@@ -131,7 +133,8 @@ versioning: [SemVer](https://semver.org/).
 - Effort model (log/linear scaling, P50/P90) and migration waves (topological order).
 - Synthetic .NET Framework 4.8 fixture solution and xUnit test suite.
 
-[Unreleased]: https://github.com/alexander-bedenko/LegacyMigrationScanner/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/alexander-bedenko/LegacyMigrationScanner/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/alexander-bedenko/LegacyMigrationScanner/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/alexander-bedenko/LegacyMigrationScanner/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/alexander-bedenko/LegacyMigrationScanner/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/alexander-bedenko/LegacyMigrationScanner/compare/v0.5.1...v0.6.0
