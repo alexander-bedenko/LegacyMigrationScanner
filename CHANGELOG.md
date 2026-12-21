@@ -5,6 +5,8 @@ versioning: [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-21
+
 ### Added
 - Private NuGet feeds: `--nuget-config <file>` (also for `lms mcp`) uses the file's `packageSources` and
   `packageSourceCredentials`. `ClearTextPassword` may reference `%ENV_VARS%`, and `NuGetPackageSourceCredentials_<name>`
@@ -121,7 +123,8 @@ versioning: [SemVer](https://semver.org/).
 - Effort model (log/linear scaling, P50/P90) and migration waves (topological order).
 - Synthetic .NET Framework 4.8 fixture solution and xUnit test suite.
 
-[Unreleased]: https://github.com/alexander-bedenko/LegacyMigrationScanner/compare/v0.6.1...HEAD
+[Unreleased]: https://github.com/alexander-bedenko/LegacyMigrationScanner/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/alexander-bedenko/LegacyMigrationScanner/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/alexander-bedenko/LegacyMigrationScanner/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/alexander-bedenko/LegacyMigrationScanner/compare/v0.5.1...v0.6.0
 [0.5.1]: https://github.com/alexander-bedenko/LegacyMigrationScanner/compare/v0.5.0...v0.5.1
