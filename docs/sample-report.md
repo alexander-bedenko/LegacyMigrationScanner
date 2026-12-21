@@ -1,6 +1,6 @@
 # Migration report: LegacyShop.sln
 
-Scanned 2026-12-21 10:04 with Legacy Migration Scanner 0.8.1. Estimate assumes 2 h per point.
+Scanned 2026-12-21 13:43 with Legacy Migration Scanner 0.8.2. Estimate assumes 2 h per point.
 
 ## Summary
 
