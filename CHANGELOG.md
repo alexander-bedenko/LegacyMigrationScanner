@@ -5,6 +5,8 @@ versioning: [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-21
+
 ### Fixed
 - `--deep` crashed with "Could not find a part of the path" when the reference assembly cache (`<cache>/refasm`) kept
   its `.complete` marker but lost its files, for example after a temp-folder cleanup. A cached package now counts only
@@ -139,7 +141,8 @@ versioning: [SemVer](https://semver.org/).
 - Effort model (log/linear scaling, P50/P90) and migration waves (topological order).
 - Synthetic .NET Framework 4.8 fixture solution and xUnit test suite.
 
-[Unreleased]: https://github.com/alexander-bedenko/LegacyMigrationScanner/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/alexander-bedenko/LegacyMigrationScanner/compare/v0.8.1...HEAD
+[0.8.1]: https://github.com/alexander-bedenko/LegacyMigrationScanner/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/alexander-bedenko/LegacyMigrationScanner/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/alexander-bedenko/LegacyMigrationScanner/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/alexander-bedenko/LegacyMigrationScanner/compare/v0.6.0...v0.6.1
