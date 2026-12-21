@@ -250,11 +250,20 @@ public sealed class PackageCompatibilityService : IPackageCompatibilityService
 }
 
 /// <summary>Default factory backed by IHttpClientFactory (named client "nuget").</summary>
-public sealed class NuGetFeedClientFactory(IHttpClientFactory httpClientFactory, ILoggerFactory loggerFactory, TimeProvider time)
+public sealed class NuGetFeedClientFactory(
+    IHttpClientFactory httpClientFactory,
+    ILoggerFactory loggerFactory,
+    TimeProvider time,
+    IOptions<ScannerOptions> options)
     : INuGetFeedClientFactory
 {
     public const string HttpClientName = "nuget";
 
-    public NuGetFeedClient Create(Uri serviceIndex) =>
-        new(httpClientFactory.CreateClient(HttpClientName), serviceIndex, loggerFactory.CreateLogger<NuGetFeedClient>(), time);
+    public NuGetFeedClient Create(Uri serviceIndex)
+    {
+        ArgumentNullException.ThrowIfNull(serviceIndex);
+        options.Value.NuGetCredentials.TryGetValue(serviceIndex, out var credential);
+        return new NuGetFeedClient(
+            httpClientFactory.CreateClient(HttpClientName), serviceIndex, loggerFactory.CreateLogger<NuGetFeedClient>(), time, credential);
+    }
 }

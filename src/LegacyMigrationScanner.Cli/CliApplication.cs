@@ -1,6 +1,7 @@
 using LegacyMigrationScanner.Core;
 using LegacyMigrationScanner.Core.Baselines;
 using LegacyMigrationScanner.Core.Model;
+using LegacyMigrationScanner.Core.Packages.NuGet;
 using LegacyMigrationScanner.Core.Reporting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -46,6 +47,24 @@ internal static class CliApplication
         if (options.Command == CliCommand.Calibrate)
         {
             return await CalibrateCommand.RunAsync(options, stdout, stderr, cancellationToken);
+        }
+
+        if (options.NuGetConfigPath is not null)
+        {
+            try
+            {
+                options.NuGetConfig = NuGetConfigFile.Load(options.NuGetConfigPath, Environment.GetEnvironmentVariable);
+            }
+            catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
+            {
+                await stderr.WriteLineAsync($"error: --nuget-config: {ex.Message}");
+                return ExitCodes.InvalidArguments;
+            }
+
+            foreach (var warning in options.NuGetConfig.Warnings)
+            {
+                await stderr.WriteLineAsync($"warning: {warning}");
+            }
         }
 
         if (options.Command == CliCommand.Mcp)
@@ -123,6 +142,20 @@ internal static class CliApplication
         foreach (var source in options.NuGetSources)
         {
             o.NuGetSources.Add(source);
+        }
+
+        // nuget.config feeds come after explicit --nuget-source ones; credentials match by service index URL.
+        foreach (var source in options.NuGetConfig?.Sources ?? [])
+        {
+            if (!o.NuGetSources.Contains(source.ServiceIndex))
+            {
+                o.NuGetSources.Add(source.ServiceIndex);
+            }
+
+            if (source.Credential is not null)
+            {
+                o.NuGetCredentials[source.ServiceIndex] = source.Credential;
+            }
         }
     }
 

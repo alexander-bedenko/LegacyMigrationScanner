@@ -1,5 +1,6 @@
 using System.Globalization;
 using LegacyMigrationScanner.Core.Model;
+using LegacyMigrationScanner.Core.Packages.NuGet;
 using LegacyMigrationScanner.Core.Reporting;
 using Microsoft.Extensions.Logging;
 
@@ -48,6 +49,8 @@ internal sealed class CliOptions
         Package options:
               --offline               Do not query NuGet feeds; use only the built-in package catalog
               --nuget-source <url>    NuGet V3 service index; repeatable (default: nuget.org)
+              --nuget-config <file>   Use the feeds and packageSourceCredentials of a nuget.config (private feeds);
+                                      ClearTextPassword may use %ENV_VARS%, NuGetPackageSourceCredentials_<name> overrides
               --cache-dir <dir>       Package lookup cache directory (default: %LOCALAPPDATA%/LegacyMigrationScanner/cache)
               --no-cache              Disable the package lookup cache
 
@@ -89,6 +92,10 @@ internal sealed class CliOptions
     public bool Offline { get; private set; }
     public bool Deep { get; private set; }
     public IReadOnlyList<Uri> NuGetSources => _sources;
+    public string? NuGetConfigPath { get; private set; }
+
+    /// <summary>Feeds and credentials read from <see cref="NuGetConfigPath"/> (loaded by the application, not the parser).</summary>
+    public NuGetConfigResult? NuGetConfig { get; internal set; }
     public string? CacheDirectory { get; private set; }
     public bool NoCache { get; private set; }
     public LogLevel LogLevel { get; private set; } = LogLevel.Warning;
@@ -216,6 +223,9 @@ internal sealed class CliOptions
                 options._sources.Add(Uri.TryCreate(raw, UriKind.Absolute, out var uri) && uri.Scheme is "https" or "http"
                     ? uri
                     : throw new ArgumentException($"Invalid --nuget-source '{raw}': expected an absolute http(s) URL of a V3 service index."));
+                return true;
+            case "--nuget-config":
+                options.NuGetConfigPath = Next(args, ref i, arg);
                 return true;
             case "--cache-dir":
                 options.CacheDirectory = Next(args, ref i, arg);

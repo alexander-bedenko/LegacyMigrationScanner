@@ -37,8 +37,9 @@ public sealed class NuGetFeedClient
     private readonly ILogger _logger;
     private readonly TimeProvider _time;
     private readonly Lazy<Task<Uri>> _baseAddress;
+    private readonly NuGetCredential? _credential;
 
-    public NuGetFeedClient(HttpClient http, Uri serviceIndex, ILogger logger, TimeProvider time)
+    public NuGetFeedClient(HttpClient http, Uri serviceIndex, ILogger logger, TimeProvider time, NuGetCredential? credential = null)
     {
         ArgumentNullException.ThrowIfNull(http);
         ArgumentNullException.ThrowIfNull(serviceIndex);
@@ -46,6 +47,7 @@ public sealed class NuGetFeedClient
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _time = time ?? throw new ArgumentNullException(nameof(time));
         ServiceIndex = serviceIndex;
+        _credential = credential;
         _baseAddress = new Lazy<Task<Uri>>(() => ResolveBaseAddressAsync(CancellationToken.None));
     }
 
@@ -64,7 +66,7 @@ public sealed class NuGetFeedClient
             return null;
         }
 
-        response.EnsureSuccessStatusCode();
+        EnsureSuccess(response, url);
         await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
         using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
         return doc.RootElement.TryGetProperty("versions", out var versions)
@@ -88,7 +90,7 @@ public sealed class NuGetFeedClient
             return null;
         }
 
-        response.EnsureSuccessStatusCode();
+        EnsureSuccess(response, url);
         await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
         try
         {
@@ -121,7 +123,7 @@ public sealed class NuGetFeedClient
             return false;
         }
 
-        response.EnsureSuccessStatusCode();
+        EnsureSuccess(response, url);
         await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
         await stream.CopyToAsync(destination, cancellationToken);
         return true;
@@ -147,7 +149,7 @@ public sealed class NuGetFeedClient
             return null;
         }
 
-        response.EnsureSuccessStatusCode();
+        EnsureSuccess(response, url);
         if (response.Content.Headers.ContentLength > maxBytes)
         {
             throw new InvalidDataException($"Package is larger than {maxBytes / (1024 * 1024)} MB; not inspected");
@@ -186,7 +188,7 @@ public sealed class NuGetFeedClient
     private async Task<Uri> ResolveBaseAddressAsync(CancellationToken cancellationToken)
     {
         using var response = await SendAsync(ServiceIndex, cancellationToken);
-        response.EnsureSuccessStatusCode();
+        EnsureSuccess(response, ServiceIndex);
         await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
         using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
 
@@ -203,6 +205,25 @@ public sealed class NuGetFeedClient
         throw new InvalidDataException($"Service index {ServiceIndex} has no {PackageBaseAddressType} resource.");
     }
 
+    /// <summary>True when the credential may be attached: same scheme, host and port as the service index, over https.</summary>
+    internal static bool MayAuthenticate(Uri serviceIndex, Uri url) =>
+        Uri.Compare(serviceIndex, url, UriComponents.SchemeAndServer, UriFormat.Unescaped, StringComparison.OrdinalIgnoreCase) == 0
+        && (url.Scheme == Uri.UriSchemeHttps || url.IsLoopback);
+
+    private void EnsureSuccess(HttpResponseMessage response, Uri url)
+    {
+        if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+        {
+            var hint = _credential is null
+                ? "the feed requires credentials: pass a nuget.config with packageSourceCredentials via --nuget-config"
+                : "the configured credentials were rejected (expired or missing read scope?)";
+            throw new HttpRequestException(
+                $"HTTP {(int)response.StatusCode} from {url.Host}: {hint}", inner: null, response.StatusCode);
+        }
+
+        response.EnsureSuccessStatusCode();
+    }
+
     /// <summary>GET with retries on transient failures (network errors, timeouts, 429, 5xx).</summary>
     private async Task<HttpResponseMessage> SendAsync(Uri url, CancellationToken cancellationToken)
     {
@@ -211,7 +232,13 @@ public sealed class NuGetFeedClient
             string reason;
             try
             {
-                var response = await _http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+                using var request = new HttpRequestMessage(HttpMethod.Get, url);
+                if (_credential is not null && MayAuthenticate(ServiceIndex, url))
+                {
+                    request.Headers.Authorization = _credential.ToHeader();
+                }
+
+                var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
                 if (!IsTransient(response.StatusCode) || attempt == MaxAttempts)
                 {
                     return response;

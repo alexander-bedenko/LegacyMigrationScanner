@@ -19,7 +19,7 @@ dotnet run --project src/LegacyMigrationScanner.Cli -- scan tests/Fixtures/Legac
 - Rules: metadata in `src/LegacyMigrationScanner.Core/Rules/rules.json`, detection in `Analyzers/`.
   Id ranges: LMS0xx project, 1xx System.Web, 2xx WCF, 3xx platform, 4xx data, 5xx config, 6xx packages.
 - Analyzers are syntax-only by default (ADR 0001), thread-safe, side-effect free; `--deep` (ADR 0005) adds a Roslyn
-  compilation per project via `AnalysisContext.Deep` (no MSBuild) — deep analyzers must be no-ops without it. Package resolution: catalog → cache → NuGet V3 (ADR 0002); nuspecs without framework groups fall back to the .nupkg `lib/`/`ref/` layout (`PackageLayout`).
+  compilation per project via `AnalysisContext.Deep` (no MSBuild) — deep analyzers must be no-ops without it. Package resolution: catalog → cache → NuGet V3 (ADR 0002); nuspecs without framework groups fall back to the .nupkg `lib/`/`ref/` layout (`PackageLayout`). Private feeds: `--nuget-config` → `NuGetConfigFile` → `ScannerOptions.NuGetCredentials` (ADR 0006); credentials only same-origin https, never logged.
 - Logging via `[LoggerMessage]` in `Diagnostics/Log.cs` (stable event ids). Network in tests goes through `FakeNuGetFeed`.
 - Every change: tests + `CHANGELOG.md` (Unreleased). Small targeted changes over broad rewrites.
 - `tests/Fixtures/**` are scan targets (legacy code on purpose) — not part of the build; keep `EndToEndTests` in sync.

@@ -22,4 +22,5 @@ ASP.NET Core", not "find an alternative package").
 
 - Two small requests per package, no nupkg downloads; works with private feeds that implement V3.
 - Packages whose nuspec has no framework groups (very old packages) are reported as Unknown rather than guessed.
-- Authenticated feeds are not supported yet (roadmap).
+- Authenticated feeds: see [ADR 0006](0006-private-feed-credentials.md).
+- Since 0.6.0 packages without nuspec framework groups fall back to the .nupkg `lib/`/`ref/` layout.

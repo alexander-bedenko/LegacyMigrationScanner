@@ -1,3 +1,5 @@
+using LegacyMigrationScanner.Core.Packages.NuGet;
+
 namespace LegacyMigrationScanner.Core;
 
 /// <summary>Configuration of a scan. Bound via <c>services.AddLegacyMigrationScanner(o => ...)</c>.</summary>
@@ -16,6 +18,12 @@ public sealed class ScannerOptions
 
     /// <summary>NuGet V3 service index URLs queried in order for packages unknown to the catalog.</summary>
     public IList<Uri> NuGetSources { get; } = [];
+
+    /// <summary>
+    /// Credentials per service index URL (see <see cref="NuGetConfigFile"/>). Sent as Basic auth over https, and only to
+    /// the service index's own scheme, host and port.
+    /// </summary>
+    public IDictionary<Uri, NuGetCredential> NuGetCredentials { get; } = new Dictionary<Uri, NuGetCredential>();
 
     /// <summary>Directory of the package lookup cache. Null disables caching.</summary>
     public string? CacheDirectory { get; set; } = DefaultCacheDirectory;
