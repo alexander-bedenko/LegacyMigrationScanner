@@ -53,6 +53,7 @@ lms scan <path> [options]
 | `--hours-per-point <n>` | `2` | Hours per effort point |
 | `--rules <file>` | — | JSON overriding rule points/severity (calibration) |
 | `--deep` | off | Semantic analysis + vendored DLL inspection (see *Deep mode*) |
+| `--target <tfm>` | tool runtime | With `--deep`: migration target to check APIs against (`net8.0`, `net8.0-windows`, ...) |
 | `--offline` | off | Catalog only, no network |
 | `--nuget-source <url>` | nuget.org | NuGet V3 service index; repeatable, queried in order |
 | `--nuget-config <file>` | — | Feeds and credentials of a `nuget.config` (private feeds, see below) |
@@ -110,8 +111,10 @@ SARIF results carry `baselineState`, the JSON report a `baseline` object. Refres
 By default analysis is syntax-only: fast and runs anywhere, but name-based. `--deep` compiles each .NET Framework
 project with Roslyn **without MSBuild or Visual Studio**: Compile items + the official .NET Framework reference
 assemblies (`Microsoft.NETFramework.ReferenceAssemblies.<tfm>`, downloaded once from your NuGet feed, ~45 MB on disk)
-+ `HintPath` DLLs + referenced projects. Then every type used from the .NET Framework is checked against the modern
-.NET the tool runs on:
++ `HintPath` DLLs + referenced projects. Then every type used from the .NET Framework is checked against modern .NET:
+the runtime the tool runs on by default, or your migration target with `--target net8.0` / `--target net8.0-windows`
+(the official targeting packs `Microsoft.NETCore.App.Ref` and, for `-windows`, `Microsoft.WindowsDesktop.App.Ref`,
+latest patch, downloaded once). Use `-windows` for WinForms/WPF apps: otherwise their UI types count as missing.
 
 - System.Web usage is reported by symbol (LMS110), so `HttpUtility` — which still exists — no longer counts;
 - APIs without a dedicated rule that are gone on modern .NET are reported as LMS310 (e.g. `System.Messaging`);
@@ -119,6 +122,8 @@ assemblies (`Microsoft.NETFramework.ReferenceAssemblies.<tfm>`, downloaded once 
   they are built for .NET Framework.
 
 Restore NuGet packages first for complete results (unresolved references are skipped and reported as a warning).
+If a targeting pack cannot be downloaded, the scan falls back to the tool's runtime with a warning; reports state the
+target that was used.
 Compare baselines made in the same mode. Design: [ADR 0005](docs/adr/0005-deep-mode-without-msbuild.md).
 
 ### Calibrating the estimate

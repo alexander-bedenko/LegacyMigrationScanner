@@ -136,6 +136,7 @@ public sealed class MigrationScanner : IMigrationScanner
             HoursPerPoint = _options.HoursPerPoint,
             Warnings = [.. solution.LoadErrors, .. orderWarnings, .. deep?.Warnings ?? []],
             Deep = deep is not null,
+            DeepTarget = deep?.ModernApis.Target,
             Packages = [.. packages.Values.OrderBy(p => p.Id, StringComparer.OrdinalIgnoreCase).ThenBy(p => p.Version, NuGetVersionComparer)],
             Rules = [.. _rules.All.OrderBy(r => r.Id, StringComparer.Ordinal)],
         };

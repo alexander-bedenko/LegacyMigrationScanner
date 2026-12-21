@@ -5,6 +5,14 @@ versioning: [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- `--target <tfm>` for `--deep` (scan and `lms mcp`) checks .NET Framework types against a migration target
+  (`net8.0`, `net8.0-windows`, ...) instead of the tool's runtime. The targeting packs (`Microsoft.NETCore.App.Ref`,
+  plus `Microsoft.WindowsDesktop.App.Ref` for `-windows`) are downloaded once, at the latest stable patch, and cached.
+  With `-windows`, WinForms/WPF types no longer count as missing (LMS310). If a pack is unavailable, the scan falls
+  back to the tool runtime with a warning.
+- Reports state the framework deep mode checked against (`deepTarget` in JSON; Markdown and HTML headers).
+
 ## [0.7.0] - 2026-12-21
 
 ### Added

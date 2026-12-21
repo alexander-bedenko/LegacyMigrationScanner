@@ -25,7 +25,7 @@ public interface IReferenceAssemblyProvider
 public sealed partial class NuGetReferenceAssemblyProvider : IReferenceAssemblyProvider
 {
     public const string PackageVersion = "1.0.3";
-    private const string MarkerFile = ".complete";
+    internal const string MarkerFile = ".complete";
 
     private readonly INuGetFeedClientFactory _feeds;
     private readonly ScannerOptions _options;
@@ -127,15 +127,15 @@ public sealed partial class NuGetReferenceAssemblyProvider : IReferenceAssemblyP
         return null;
     }
 
-    /// <summary>Extracts only the DLLs under build/.NETFramework (the package is mostly XML documentation).</summary>
-    internal static void ExtractAssemblies(string nupkg, string destination)
+    /// <summary>Extracts only the DLLs under <paramref name="prefix"/> (the packages are mostly XML documentation).</summary>
+    internal static void ExtractAssemblies(string nupkg, string destination, string prefix = "build/.NETFramework/")
     {
         using var zip = ZipFile.OpenRead(nupkg);
         var fullDestination = Path.GetFullPath(destination) + Path.DirectorySeparatorChar;
         foreach (var entry in zip.Entries)
         {
             var name = entry.FullName.Replace('\\', '/');
-            if (!name.StartsWith("build/.NETFramework/", StringComparison.OrdinalIgnoreCase)
+            if (!name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
                 || !name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
             {
                 continue;
@@ -153,7 +153,7 @@ public sealed partial class NuGetReferenceAssemblyProvider : IReferenceAssemblyP
     }
 
     /// <summary>Moves a fully extracted folder into the cache and marks it complete; tolerates a concurrent winner.</summary>
-    private static void Publish(string staging, string root)
+    internal static void Publish(string staging, string root)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(root)!);
         if (Directory.Exists(root) && !File.Exists(Path.Combine(root, MarkerFile)))
@@ -180,7 +180,7 @@ public sealed partial class NuGetReferenceAssemblyProvider : IReferenceAssemblyP
         return "v" + string.Join('.', parts);
     }
 
-    private static void TryDelete(string path)
+    internal static void TryDelete(string path)
     {
         try
         {

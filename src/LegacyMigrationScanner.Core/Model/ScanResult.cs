@@ -47,6 +47,9 @@ public sealed record ScanResult
     public double HoursPerPoint { get; init; }
     /// <summary>True when scanned in deep mode (ADR 0005): semantic analysis and binary references.</summary>
     public bool Deep { get; init; }
+
+    /// <summary>Deep mode only: the framework API availability was checked against, e.g. <c>net8.0</c>.</summary>
+    public string? DeepTarget { get; init; }
     public IReadOnlyList<string> Warnings { get; init; } = [];
 
     /// <summary>Classification of every distinct package version referenced by the solution.</summary>

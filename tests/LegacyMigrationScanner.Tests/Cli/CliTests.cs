@@ -250,6 +250,15 @@ public sealed class CliTests : IDisposable
     }
 
     [Fact]
+    public void Parse_Target_RequiresDeep_AndAModernTfm()
+    {
+        Assert.Equal("net8.0-windows", CliOptions.Parse(["scan", "app.sln", "--deep", "--target", "net8.0-windows"]).TargetFramework);
+        Assert.Equal("net8.0", CliOptions.Parse(["mcp", "--deep", "--target", "net8.0"]).TargetFramework);
+        Assert.Contains("--deep", Assert.Throws<ArgumentException>(() => CliOptions.Parse(["scan", "app.sln", "--target", "net8.0"])).Message, StringComparison.Ordinal);
+        Assert.Contains("net8.0", Assert.Throws<ArgumentException>(() => CliOptions.Parse(["scan", "app.sln", "--deep", "--target", "net48"])).Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task MissingSolution_ReturnsScanFailed()
     {
         var (code, _, stderr) = await RunAsync("scan", Path.Combine(_output, "missing.sln"), "-o", _output, "--offline");

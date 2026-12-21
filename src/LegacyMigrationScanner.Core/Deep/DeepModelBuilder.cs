@@ -16,7 +16,10 @@ public interface IDeepModelBuilder
 /// Builds a <see cref="CSharpCompilation"/> per .NET Framework project without MSBuild (ADR 0005): Compile items,
 /// framework reference assemblies, existing HintPath DLLs and referenced projects' compilations.
 /// </summary>
-public sealed class DeepModelBuilder(IReferenceAssemblyProvider referenceAssemblies, ILogger<DeepModelBuilder> logger) : IDeepModelBuilder
+public sealed class DeepModelBuilder(
+    IReferenceAssemblyProvider referenceAssemblies,
+    IModernApiCatalogProvider modernApis,
+    ILogger<DeepModelBuilder> logger) : IDeepModelBuilder
 {
     private static readonly CSharpParseOptions ParseOptions = new(
         LanguageVersion.Latest, DocumentationMode.None, SourceCodeKind.Regular, ["NETFRAMEWORK", "TRACE"]);
@@ -121,7 +124,13 @@ public sealed class DeepModelBuilder(IReferenceAssemblyProvider referenceAssembl
                          $"(restore NuGet packages for complete results): {string.Join(", ", missingHintPaths)}.");
         }
 
-        return new DeepModel(compilations, frameworkAssemblies, ModernApiCatalog.Current, warnings);
+        var catalog = await modernApis.GetCatalogAsync(cancellationToken);
+        if (catalog.Warning is not null)
+        {
+            warnings.Add(catalog.Warning);
+        }
+
+        return new DeepModel(compilations, frameworkAssemblies, catalog.Catalog, warnings);
     }
 
     /// <summary>"v4.8" for legacy projects, "net48" → "v4.8" for SDK-style ones; null if not .NET Framework.</summary>
