@@ -78,7 +78,7 @@ public sealed class MigrationScanner : IMigrationScanner
         var packages = await _packages.ResolveAsync(packageIdentities, cancellationToken);
 
         var deep = _options.Deep ? await _deep.BuildAsync(solution, cancellationToken) : null;
-        var context = new AnalysisContext(solution.Directory, _rules, packages, deep);
+        var context = new AnalysisContext(solution.Directory, _rules, packages, deep, solution.Projects);
         var findings = new ConcurrentBag<Finding>();
         await Parallel.ForEachAsync(solution.Projects, cancellationToken, (project, ct) =>
         {

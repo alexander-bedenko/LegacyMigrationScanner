@@ -19,8 +19,15 @@ public sealed class AnalysisContext(
     string solutionDirectory,
     RuleCatalog rules,
     IReadOnlyDictionary<string, PackageCompatibility>? packages = null,
-    DeepModel? deep = null)
+    DeepModel? deep = null,
+    IReadOnlyList<ProjectInfo>? projects = null)
 {
+    // Computed on first use: most solutions have no MarshalByRefObject class. Unknown projects count as using remoting.
+    private readonly Lazy<bool> _usesRemoting = new(() => projects is null || RemotingUsage.IsIn(projects));
+
+    /// <summary>True if any project of the solution uses .NET Remoting or creates AppDomains.</summary>
+    public bool UsesRemoting => _usesRemoting.Value;
+
     /// <summary>Compilations for deep mode (ADR 0005); null in the default syntax-only mode.</summary>
     public DeepModel? Deep { get; } = deep;
 
