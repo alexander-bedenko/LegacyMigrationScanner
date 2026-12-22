@@ -84,6 +84,7 @@ public sealed class CodeAnalyzer : IProjectAnalyzer
         foreach (var (file, walker) in walkers)
         {
             walker.ReportServiceContracts(IsServiceReferenceFile(file), clientContracts, implementedContracts);
+            walker.ReportMarshalByRefObjects(context);
             findings.AddRange(walker.Hits
                 .OrderBy(h => h.Key, StringComparer.Ordinal)
                 .Select(h => context.Rules.Create(h.Key, project, file, h.Value.FirstLine, h.Value.Count,
@@ -128,6 +129,7 @@ public sealed class CodeAnalyzer : IProjectAnalyzer
         private readonly HashSet<string> _usingRulesInFile = new(StringComparer.Ordinal);
         // Lines, not nodes: a project's syntax trees must not stay alive until the second pass.
         private readonly List<(int Line, string? Owner, bool Generated)> _contracts = [];
+        private readonly List<int> _marshalByRefLines = [];
         private UsingDirectiveSyntax? _systemWebUsing;
         private bool _usesLegacySystemWebType;
 
@@ -270,7 +272,7 @@ public sealed class CodeAnalyzer : IProjectAnalyzer
                         Add("LMS103", baseType);
                         break;
                     case "MarshalByRefObject":
-                        Add("LMS300", baseType);
+                        _marshalByRefLines.Add(LineOf(baseType));
                         break;
                     case "ServicedComponent":
                         Add("LMS305", baseType);
@@ -279,6 +281,15 @@ public sealed class CodeAnalyzer : IProjectAnalyzer
             }
 
             base.VisitBaseList(node);
+        }
+
+        /// <summary>LMS300 for MarshalByRefObject classes, unless nothing in the solution could marshal them.</summary>
+        public void ReportMarshalByRefObjects(AnalysisContext context)
+        {
+            if (_marshalByRefLines.Count > 0 && context.UsesRemoting)
+            {
+                _marshalByRefLines.ForEach(line => Add("LMS300", line));
+            }
         }
 
         /// <summary>

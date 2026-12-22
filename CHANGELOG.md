@@ -10,6 +10,8 @@ Found by scanning public .NET Framework solutions (eShopModernizing, BlogEngine.
 - LMS400 no longer reports the `.edmx` that a WCF Data Services (OData) service reference saves: it is service
   metadata, not an Entity Framework model.
 - LMS110 in syntax mode no longer counts `System.Web.IHtmlString`, which still exists on modern .NET.
+- LMS300 reports a `MarshalByRefObject` base class only if the solution uses .NET Remoting or creates AppDomains, in
+  any project. The class itself still exists on modern .NET.
 - LMS306 also covers `WebConfigurationManager`.
 - Web projects that host only `.svc` endpoints are classified as WCF services (LMS005 instead of LMS004). Visual Studio
   gives them the plain web application GUID.
