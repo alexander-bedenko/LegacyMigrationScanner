@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
 using LegacyMigrationScanner.Core.Analyzers;
+using LegacyMigrationScanner.Core.Deep;
 using LegacyMigrationScanner.Tests.Infrastructure;
 
 namespace LegacyMigrationScanner.Tests.Analyzers;
@@ -34,6 +35,10 @@ public class SystemWebTypeListTests
         }
 
         Assert.Equal(expected, new SortedSet<string>(CodeAnalyzer.SystemWebTypes, StringComparer.Ordinal));
-        Assert.Subset(expected, new HashSet<string>(CodeAnalyzer.ModernSystemWebTypes));
+        // AspNetHostingPermission* are only forwarded to the System.Security.Permissions package: not in the framework itself.
+        Assert.Equal(
+            expected.Where(t => !t.StartsWith("AspNetHostingPermission", StringComparison.Ordinal))
+                .Where(t => ModernApiCatalog.Current.ContainsType("System.Web." + t)),
+            CodeAnalyzer.ModernSystemWebTypes.Order(StringComparer.Ordinal));
     }
 }

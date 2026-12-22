@@ -28,6 +28,13 @@ public class PackageCatalogTests
         Assert.Equal(expected, Catalog.Classify(new PackageIdentity("EntityFramework", version))!.Status);
 
     [Fact]
+    public void BclPolyfills_AreNotNeeded_ButAsyncInterfacesIsNotAffected()
+    {
+        Assert.Equal(PackageAction.Remove, Catalog.Find("Microsoft.Bcl.Build")!.Action);
+        Assert.Null(Catalog.Find("Microsoft.Bcl.AsyncInterfaces"));
+    }
+
+    [Fact]
     public void UnknownPackage_HasNoOpinion() =>
         Assert.Null(Catalog.Classify(new PackageIdentity("Contoso.Internal", "1.0.0")));
 
