@@ -33,6 +33,12 @@ public sealed class ModernApiCatalog
     /// <summary>Where the types came from, e.g. <c>Microsoft.NETCore.App.Ref 8.0.11</c> or <c>tool runtime 10.0.1</c>.</summary>
     public string Source { get; }
 
+    /// <summary>
+    /// False only for the tool runtime, which has no WinForms/WPF. Targeting packs answer for the target the user chose:
+    /// on plain <c>net8.0</c> the desktop types really are missing.
+    /// </summary>
+    public bool CoversWindowsDesktop => !CurrentRuntime.IsValueCreated || !ReferenceEquals(this, CurrentRuntime.Value);
+
     public int TypeCount => _types.Count;
 
     /// <summary>True if a public type with this metadata name (e.g. <c>System.Web.HttpUtility</c>) exists.</summary>

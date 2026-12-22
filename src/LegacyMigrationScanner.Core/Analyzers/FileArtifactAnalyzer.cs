@@ -1,3 +1,5 @@
+using System.Xml;
+using System.Xml.Linq;
 using LegacyMigrationScanner.Core.Model;
 
 namespace LegacyMigrationScanner.Core.Analyzers;
@@ -40,9 +42,26 @@ public sealed class FileArtifactAnalyzer : IProjectAnalyzer
         }
 
         // One finding per EDMX: every model is a separate chunk of work.
-        foreach (var edmx in Files(".edmx"))
+        foreach (var edmx in Files(".edmx").Where(f => !IsServiceMetadata(f)))
         {
             yield return context.Rules.Create("LMS400", project.Name, context.Relative(edmx));
+        }
+    }
+
+    /// <summary>
+    /// True for the .edmx that "Add Service Reference" saves for an OData (WCF Data Services) client: it wraps
+    /// <c>edmx:DataServices</c> and is no Entity Framework model, which has an <c>edmx:Runtime</c> section.
+    /// </summary>
+    private static bool IsServiceMetadata(string file)
+    {
+        try
+        {
+            var sections = XDocument.Load(file).Root?.Elements().Select(e => e.Name.LocalName).ToList() ?? [];
+            return sections.Contains("DataServices") && !sections.Contains("Runtime");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or XmlException)
+        {
+            return false; // unreadable: keep reporting it
         }
     }
 

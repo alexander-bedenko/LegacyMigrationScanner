@@ -186,7 +186,7 @@ public sealed class CodeAnalyzer : IProjectAnalyzer
                 case ("AppDomain", "CreateDomain"):
                     Add("LMS301", node);
                     break;
-                case ("ConfigurationManager", _):
+                case ("ConfigurationManager" or "WebConfigurationManager", _):
                     Add("LMS306", node, member);
                     break;
                 case ("Registry", "LocalMachine" or "CurrentUser" or "ClassesRoot" or "Users" or "CurrentConfig"):
