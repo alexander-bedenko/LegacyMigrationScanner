@@ -130,6 +130,13 @@ public sealed class DeepModelBuilder(
             warnings.Add(catalog.Warning);
         }
 
+        var desktop = solution.Projects.Where(p => compilations.ContainsKey(p.FullPath) && WindowsDesktopApis.IsUsedBy(p)).Select(p => p.Name).ToList();
+        if (desktop.Count > 0 && !catalog.Catalog.CoversWindowsDesktop)
+        {
+            warnings.Add($"Deep analysis: WinForms/WPF types were not checked in {string.Join(", ", desktop)}; " +
+                         $"use --target {catalog.Catalog.Target}-windows to check them.");
+        }
+
         return new DeepModel(compilations, frameworkAssemblies, catalog.Catalog, warnings);
     }
 

@@ -22,6 +22,12 @@ internal static class ProjectClassifier
             return ProjectKind.WcfService;
         }
 
+        // "WCF Service Application" has had only the web application GUID since VS 2010: go by its content.
+        if (guids.Contains(WebApplicationGuid) && IsServiceOnly(p))
+        {
+            return ProjectKind.WcfService;
+        }
+
         if (guids.Contains(WebApplicationGuid) || guids.Contains(Mvc3Guid) || guids.Contains(Mvc4Guid))
         {
             return ProjectKind.AspNetWebApplication;
@@ -49,6 +55,16 @@ internal static class ProjectClassifier
         }
 
         return ProjectKind.ClassLibrary;
+    }
+
+    /// <summary>Hosts .svc endpoints and has no pages, views, handlers or MVC / Web API references.</summary>
+    private static bool IsServiceOnly(ProjectInfo p)
+    {
+        var extensions = p.OtherFiles.Select(Path.GetExtension).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return extensions.Contains(".svc")
+               && !extensions.Overlaps([".aspx", ".ascx", ".master", ".cshtml", ".vbhtml", ".asmx", ".ashx"])
+               && !HasReference(p, "System.Web.Mvc")
+               && !HasReference(p, "System.Web.Http");
     }
 
     private static bool HasReference(ProjectInfo p, string name) =>

@@ -45,6 +45,31 @@ public class ConfigAnalyzerTests
     }
 
     [Fact]
+    public void RazorSections_AndSystemWebHandlers_AreNotCustom()
+    {
+        var findings = Analyze("""
+            <configuration>
+              <configSections>
+                <sectionGroup name="system.web.webPages.razor" type="System.Web.WebPages.Razor.Configuration.RazorWebSectionGroup, System.Web.WebPages.Razor">
+                  <section name="host" type="System.Web.WebPages.Razor.Configuration.HostSection, System.Web.WebPages.Razor" />
+                  <section name="pages" type="System.Web.WebPages.Razor.Configuration.RazorPagesSection, System.Web.WebPages.Razor" />
+                </sectionGroup>
+                <section name="myApp" type="System.Configuration.NameValueSectionHandler" />
+              </configSections>
+              <system.webServer>
+                <handlers>
+                  <add name="DenyDlls" path="*.dll" verb="*" type="System.Web.HttpForbiddenHandler" />
+                  <add name="Images" path="*.img" verb="*" type="Shop.ImageHandler, Shop" />
+                </handlers>
+              </system.webServer>
+            </configuration>
+            """);
+
+        Assert.Equal("myApp", Assert.Single(findings, f => f.RuleId == "LMS500").Detail);
+        Assert.Equal("*.img", Assert.Single(findings, f => f.RuleId == "LMS103").Detail);
+    }
+
+    [Fact]
     public void Wcf_ServerAndClient_AreReportedSeparately()
     {
         var findings = Analyze("""

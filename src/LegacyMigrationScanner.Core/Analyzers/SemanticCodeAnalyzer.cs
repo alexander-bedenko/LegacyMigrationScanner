@@ -1,3 +1,4 @@
+using LegacyMigrationScanner.Core.Deep;
 using LegacyMigrationScanner.Core.Model;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -20,7 +21,20 @@ public sealed class SemanticCodeAnalyzer : IProjectAnalyzer
         "System.ServiceModel", "System.Runtime.Remoting", "System.EnterpriseServices", "System.Data.Entity", "System.Drawing",
         "System.Runtime.Serialization.Formatters.Binary", "Microsoft.Owin", "Owin",
         "System.Configuration", "System.Data.SqlClient",
+        // Same API in a Microsoft package of that name.
+        "System.DirectoryServices", "System.Management", "System.Runtime.Caching", "System.ComponentModel.Composition",
+        "System.Speech", "System.Data.Odbc", "System.Data.OleDb", "System.IO.Ports",
     ];
+
+    // Same API in a package, but other types of the namespace are gone (e.g. System.ServiceProcess.ServiceInstaller).
+    private static readonly HashSet<string> PackagedTypes = new(StringComparer.Ordinal)
+    {
+        "System.ServiceProcess.ServiceBase", "System.ServiceProcess.ServiceController",
+        "System.ServiceProcess.ServiceControllerStatus", "System.ServiceProcess.ServiceStartMode",
+        "System.Diagnostics.EventLog", "System.Diagnostics.EventLogEntry", "System.Diagnostics.EventLogEntryType",
+        "System.Diagnostics.PerformanceCounter", "System.Diagnostics.PerformanceCounterCategory",
+        "System.Diagnostics.PerformanceCounterType",
+    };
 
     public IEnumerable<Finding> Analyze(ProjectInfo project, AnalysisContext context)
     {
@@ -33,6 +47,11 @@ public sealed class SemanticCodeAnalyzer : IProjectAnalyzer
 
         foreach (var tree in compilation.SyntaxTrees)
         {
+            if (IsDesignerFile(tree.FilePath))
+            {
+                continue; // generated from the .aspx/.ascx (LMS100) or the form: no work of its own
+            }
+
             var model = compilation.GetSemanticModel(tree, ignoreAccessibility: true);
             var hits = new Dictionary<string, CodeAnalyzer.Hit>(StringComparer.Ordinal);
 
@@ -56,7 +75,8 @@ public sealed class SemanticCodeAnalyzer : IProjectAnalyzer
 
                 var ns = type.ContainingNamespace?.ToDisplayString() ?? "";
                 var fullName = ns.Length == 0 ? type.MetadataName : ns + "." + type.MetadataName;
-                if (deep.ModernApis.ContainsType(fullName) || Classify(ns) is not { } ruleId)
+                if (deep.ModernApis.ContainsType(fullName) || PackagedTypes.Contains(fullName) || Classify(ns) is not { } ruleId
+                    || (!deep.ModernApis.CoversWindowsDesktop && WindowsDesktopApis.IsDesktopAssembly(type.ContainingAssembly?.Name)))
                 {
                     continue;
                 }
@@ -82,6 +102,8 @@ public sealed class SemanticCodeAnalyzer : IProjectAnalyzer
             }
         }
     }
+
+    internal static bool IsDesignerFile(string file) => file.EndsWith(".designer.cs", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>LMS110 for System.Web, LMS310 for other namespaces, null when another rule or a package covers it.</summary>
     internal static string? Classify(string ns)

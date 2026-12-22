@@ -114,7 +114,8 @@ assemblies (`Microsoft.NETFramework.ReferenceAssemblies.<tfm>`, downloaded once 
 + `HintPath` DLLs + referenced projects. Then every type used from the .NET Framework is checked against modern .NET:
 the runtime the tool runs on by default, or your migration target with `--target net8.0` / `--target net8.0-windows`
 (the official targeting packs `Microsoft.NETCore.App.Ref` and, for `-windows`, `Microsoft.WindowsDesktop.App.Ref`,
-latest patch, downloaded once). Use `-windows` for WinForms/WPF apps: otherwise their UI types count as missing.
+latest patch, downloaded once). Use `-windows` for WinForms/WPF apps: without a target their UI types are not
+checked, and with a plain `netX.0` target they count as missing.
 
 - System.Web usage is reported by symbol (LMS110), so `HttpUtility` — which still exists — no longer counts;
 - APIs without a dedicated rule that are gone on modern .NET are reported as LMS310 (e.g. `System.Messaging`);

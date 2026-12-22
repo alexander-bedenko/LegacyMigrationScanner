@@ -41,10 +41,12 @@ public sealed class ConfigAnalyzer : IProjectAnalyzer
 
         var rules = context.Rules;
 
-        // Custom configuration sections (system.* sections are framework-owned).
+        // Custom configuration sections (system.* sections are framework-owned, and every MVC/Razor project declares the
+        // System.Web.WebPages.Razor "host" and "pages" sections in Views/Web.config).
         var customSections = Path(root, "configSections").SelectMany(s => s.Descendants())
             .Where(e => e.Name.LocalName == "section")
             .Where(e => !((string?)e.Attribute("name") ?? "").StartsWith("system.", StringComparison.OrdinalIgnoreCase))
+            .Where(e => !HasTypeFrom(e, "System.Web.WebPages."))
             .ToList();
         if (Make("LMS500", customSections, e => (string?)e.Attribute("name")) is { } sections)
         {
@@ -63,6 +65,7 @@ public sealed class ConfigAnalyzer : IProjectAnalyzer
         var handlers = Path(root, "system.web", "httpHandlers").Concat(Path(root, "system.webServer", "handlers"))
             .SelectMany(Adds)
             .Where(e => !BuiltInHandlerPrefixes.Any(p => ((string?)e.Attribute("name") ?? "").StartsWith(p, StringComparison.OrdinalIgnoreCase)))
+            .Where(e => !HasTypeFrom(e, "System.Web.")) // e.g. HttpForbiddenHandler, UrlRoutingModule: no code to port
             .ToList();
         if (Make("LMS103", DistinctBy(handlers, "type"), e => (string?)e.Attribute("path")) is { } handler)
         {
@@ -121,4 +124,7 @@ public sealed class ConfigAnalyzer : IProjectAnalyzer
 
     private static int? LineOf(XElement element) =>
         element is IXmlLineInfo info && info.HasLineInfo() ? info.LineNumber : null;
+
+    private static bool HasTypeFrom(XElement element, string namespacePrefix) =>
+        ((string?)element.Attribute("type") ?? "").TrimStart().StartsWith(namespacePrefix, StringComparison.Ordinal);
 }

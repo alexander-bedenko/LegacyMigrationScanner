@@ -5,6 +5,24 @@ versioning: [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+Found by scanning public .NET Framework solutions (eShopModernizing, BlogEngine.NET, nopCommerce 3.90):
+- LMS400 no longer reports the `.edmx` that a WCF Data Services (OData) service reference saves: it is service
+  metadata, not an Entity Framework model.
+- LMS110 in syntax mode no longer counts `System.Web.IHtmlString`, which still exists on modern .NET.
+- LMS306 also covers `WebConfigurationManager`.
+- Web projects that host only `.svc` endpoints are classified as WCF services (LMS005 instead of LMS004). Visual Studio
+  gives them the plain web application GUID.
+- LMS500 ignores the standard Razor sections (`host`, `pages`), and LMS103 ignores handlers mapped to `System.Web` types
+  such as `HttpForbiddenHandler`.
+- `Microsoft.Bcl`, `Microsoft.Bcl.Build` and `Microsoft.Bcl.Async` are reported as not needed (LMS602) instead of
+  unknown (LMS603).
+- `--deep` ignores generated `*.designer.cs` files, which inflated LMS110/LMS310 and the estimate.
+- `--deep` without `--target` no longer reports WinForms/WPF types as missing (LMS310). It warns that they were not
+  checked and suggests `--target netX.0-windows`.
+- LMS310 no longer reports types that Microsoft ships as packages, such as `System.DirectoryServices`,
+  `System.Management`, `ServiceBase` and `EventLog`.
+
 ## [0.8.2] - 2026-12-21
 
 ### Fixed

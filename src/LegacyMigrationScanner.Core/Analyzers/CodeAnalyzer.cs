@@ -13,7 +13,7 @@ namespace LegacyMigrationScanner.Core.Analyzers;
 public sealed class CodeAnalyzer : IProjectAnalyzer
 {
     /// <summary>System.Web types that still exist in modern .NET (System.Web.HttpUtility.dll): using them is not a blocker.</summary>
-    internal static readonly IReadOnlySet<string> ModernSystemWebTypes = new HashSet<string>(StringComparer.Ordinal) { "HttpUtility" };
+    internal static readonly IReadOnlySet<string> ModernSystemWebTypes = new HashSet<string>(StringComparer.Ordinal) { "HttpUtility", "IHtmlString" };
 
     /// <summary>Public types of the root System.Web namespace in .NET Framework 4.8 (embedded list).</summary>
     internal static readonly IReadOnlySet<string> SystemWebTypes = LoadSystemWebTypes();
@@ -186,7 +186,7 @@ public sealed class CodeAnalyzer : IProjectAnalyzer
                 case ("AppDomain", "CreateDomain"):
                     Add("LMS301", node);
                     break;
-                case ("ConfigurationManager", _):
+                case ("ConfigurationManager" or "WebConfigurationManager", _):
                     Add("LMS306", node, member);
                     break;
                 case ("Registry", "LocalMachine" or "CurrentUser" or "ClassesRoot" or "Users" or "CurrentConfig"):
