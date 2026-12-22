@@ -5,6 +5,11 @@ versioning: [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.3] - 2026-12-22
+
+Findings and estimates change for the same code. If you use `--baseline`, save a new one with this version: LMS005,
+LMS306 and LMS602 can show up as new and trip `--fail-on-new`.
+
 ### Fixed
 Found by scanning public .NET Framework solutions (eShopModernizing, BlogEngine.NET, nopCommerce 3.90):
 - LMS400 no longer reports the `.edmx` that a WCF Data Services (OData) service reference saves: it is service
@@ -168,7 +173,8 @@ Found by scanning public .NET Framework solutions (eShopModernizing, BlogEngine.
 - Effort model (log/linear scaling, P50/P90) and migration waves (topological order).
 - Synthetic .NET Framework 4.8 fixture solution and xUnit test suite.
 
-[Unreleased]: https://github.com/alexander-bedenko/LegacyMigrationScanner/compare/v0.8.2...HEAD
+[Unreleased]: https://github.com/alexander-bedenko/LegacyMigrationScanner/compare/v0.8.3...HEAD
+[0.8.3]: https://github.com/alexander-bedenko/LegacyMigrationScanner/compare/v0.8.2...v0.8.3
 [0.8.2]: https://github.com/alexander-bedenko/LegacyMigrationScanner/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/alexander-bedenko/LegacyMigrationScanner/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/alexander-bedenko/LegacyMigrationScanner/compare/v0.7.0...v0.8.0
