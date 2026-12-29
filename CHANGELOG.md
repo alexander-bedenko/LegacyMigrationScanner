@@ -5,6 +5,12 @@ versioning: [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- LMS110 costs the same per file however often the file uses System.Web types (new `PerFile` scaling, also available in
+  `--rules` overrides). `--deep` counts every use and therefore estimated the same code up to 44% higher than a normal
+  scan; on real solutions the two modes now differ by about 5% at most. Reports still show the number of occurrences. If you
+  calibrated `--hours-per-point` on `--deep` scans, run `lms calibrate` again.
+
 ## [0.8.3] - 2026-12-22
 
 Findings and estimates change for the same code. If you use `--baseline`, save a new one with this version: LMS005,

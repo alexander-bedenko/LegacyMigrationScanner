@@ -20,6 +20,23 @@ public class EstimationTests
     }
 
     [Fact]
+    public void Points_PerFileScaling_IgnoresOccurrences()
+    {
+        var rule = new RuleDefinition
+        {
+            Id = "F",
+            Title = "",
+            Category = FindingCategory.Platform,
+            Severity = Severity.Info,
+            BasePoints = 2,
+            Scaling = EffortScaling.PerFile,
+        };
+
+        Assert.Equal(2, RuleCatalog.Points(rule, 1), 3);
+        Assert.Equal(2, RuleCatalog.Points(rule, 160), 3);
+    }
+
+    [Fact]
     public void ProjectWithoutFindings_IsGreenWithZeroEffort()
     {
         var solution = Solution(Project("A"));
