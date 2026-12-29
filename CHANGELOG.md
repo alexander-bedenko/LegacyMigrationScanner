@@ -5,11 +5,14 @@ versioning: [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-29
+
 ### Changed
 - LMS110 costs the same per file however often the file uses System.Web types (new `PerFile` scaling, also available in
   `--rules` overrides). `--deep` counts every use and therefore estimated the same code up to 44% higher than a normal
   scan; on real solutions the two modes now differ by about 5% at most. Reports still show the number of occurrences. If you
   calibrated `--hours-per-point` on `--deep` scans, run `lms calibrate` again.
+- Updated Roslyn (Microsoft.CodeAnalysis.CSharp) to 5.13.0 and ModelContextProtocol to 2.5.0.
 
 ## [0.8.3] - 2026-12-22
 
@@ -179,7 +182,8 @@ Found by scanning public .NET Framework solutions (eShopModernizing, BlogEngine.
 - Effort model (log/linear scaling, P50/P90) and migration waves (topological order).
 - Synthetic .NET Framework 4.8 fixture solution and xUnit test suite.
 
-[Unreleased]: https://github.com/alexander-bedenko/LegacyMigrationScanner/compare/v0.8.3...HEAD
+[Unreleased]: https://github.com/alexander-bedenko/LegacyMigrationScanner/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/alexander-bedenko/LegacyMigrationScanner/compare/v0.8.3...v0.9.0
 [0.8.3]: https://github.com/alexander-bedenko/LegacyMigrationScanner/compare/v0.8.2...v0.8.3
 [0.8.2]: https://github.com/alexander-bedenko/LegacyMigrationScanner/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/alexander-bedenko/LegacyMigrationScanner/compare/v0.8.0...v0.8.1
