@@ -141,9 +141,12 @@ public sealed class ScannerTools(ScanSession session)
     private static string EffortModel(RuleDefinition rule, int count, double hoursPerPoint)
     {
         var inv = CultureInfo.InvariantCulture;
-        var formula = rule.Scaling == EffortScaling.Linear
-            ? string.Create(inv, $"Linear: {rule.BasePoints} points × {count} occurrence(s)")
-            : string.Create(inv, $"Log: {rule.BasePoints} points × (1 + log2({count}))");
+        var formula = rule.Scaling switch
+        {
+            EffortScaling.Linear => string.Create(inv, $"Linear: {rule.BasePoints} points × {count} occurrence(s)"),
+            EffortScaling.PerFile => string.Create(inv, $"PerFile: {rule.BasePoints} points for the file, whatever the number of occurrences"),
+            _ => string.Create(inv, $"Log: {rule.BasePoints} points × (1 + log2({count}))"),
+        };
         return formula + string.Create(inv,
             $"; the project total is then scaled by size and coupling factors and converted at {hoursPerPoint} h per point (P90 widens with the share of critical work).");
     }

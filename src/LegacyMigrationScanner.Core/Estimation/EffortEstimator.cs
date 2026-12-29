@@ -14,6 +14,7 @@ public sealed record EstimationOptions
 /// <code>
 /// points(rule) = basePoints × (1 + log2(count))   for mechanical fixes (Scaling = Log)
 ///              = basePoints × count                for per-unit work (Scaling = Linear)
+///              = basePoints                        once per file (Scaling = PerFile)
 /// P50          = Σ points × sizeFactor × couplingFactor
 /// P90          = P50 × (1.3 + 0.7 × criticalShare)      // more blockers -> wider range
 /// </code>

@@ -31,7 +31,7 @@
     { "id": "LMS104", "category": "SystemWeb", "severity": "Warning", "basePoints": 3,
       "title": "ASP.NET session state",
       "recommendation": "Use ASP.NET Core ISession (async, byte[]/string only, requires explicit serialization) backed by a distributed cache; review what is stored in session." },
-    { "id": "LMS110", "category": "SystemWeb", "severity": "Warning", "basePoints": 0.5,
+    { "id": "LMS110", "category": "SystemWeb", "severity": "Warning", "basePoints": 0.5, "scaling": "PerFile",
       "title": "Dependency on System.Web namespace",
       "recommendation": "Replace System.Web types with ASP.NET Core equivalents (Microsoft.AspNetCore.Http). Note: System.Web.HttpUtility is still available on modern .NET." },
     { "id": "LMS111", "category": "SystemWeb", "severity": "Critical", "basePoints": 1.5, "scaling": "Linear",

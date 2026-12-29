@@ -13,7 +13,7 @@ Remoting), EF6/EDMX — with a transparent **effort estimate** and a **migration
   `nuget.config`), cached on disk ([ADR 0002](docs/adr/0002-package-resolution-strategy.md),
   [ADR 0006](docs/adr/0006-private-feed-credentials.md)).
 - **CI-native output.** JSON (canonical), Markdown (step summary), SARIF 2.1.0 (GitHub code scanning), exit-code gates.
-- **Explainable estimates.** Per-rule points with log/linear scaling, P50/P90 ranges, calibration via rule overrides
+- **Explainable estimates.** Per-rule points with log/linear/per-file scaling, P50/P90 ranges, calibration via rule overrides
   ([ADR 0003](docs/adr/0003-transparent-effort-model.md)).
 
 See a [sample report](docs/sample-report.md) produced from the bundled fixture solution.

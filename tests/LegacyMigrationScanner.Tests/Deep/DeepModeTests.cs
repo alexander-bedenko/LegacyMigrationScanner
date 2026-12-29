@@ -66,6 +66,22 @@ public class DeepModeTests
     }
 
     [Fact]
+    public async Task SystemWebEffort_DependsOnFiles_NotOnTheScanMode()
+    {
+        var scans = new[] { await SyntaxScan.Value, await DeepScan.Value };
+
+        foreach (var scan in scans)
+        {
+            var files = scan.Findings.Count(f => f.RuleId == "LMS110");
+            var points = scan.Estimates.SelectMany(e => e.Breakdown).Where(b => b.RuleId == "LMS110").Sum(b => b.Points);
+            Assert.Equal(files * TestHelpers.Rules.Get("LMS110").BasePoints, points, 3);
+        }
+
+        // Occurrences are still reported.
+        Assert.Contains(scans[1].Findings, f => f.RuleId == "LMS110" && f.Count > 1);
+    }
+
+    [Fact]
     public async Task MissingReferenceAssemblies_FallBackToSyntax_WithWarning()
     {
         var result = await ScanAsync(deep: true, provider: new LocalReferenceAssemblyProvider(null));

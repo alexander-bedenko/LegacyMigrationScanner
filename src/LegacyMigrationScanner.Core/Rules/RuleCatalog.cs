@@ -13,6 +13,8 @@ public enum EffortScaling
     Log,
     /// <summary>Each occurrence is real work (page, service contract): basePoints × count.</summary>
     Linear,
+    /// <summary>The file is ported once, however often it uses the API: basePoints per finding, count is informational.</summary>
+    PerFile,
 }
 
 public sealed record RuleDefinition
@@ -77,9 +79,12 @@ public sealed class RuleCatalog
     public static double Points(RuleDefinition rule, int count)
     {
         count = Math.Max(1, count);
-        return rule.Scaling == EffortScaling.Linear
-            ? rule.BasePoints * count
-            : rule.BasePoints * (1 + Math.Log2(count));
+        return rule.Scaling switch
+        {
+            EffortScaling.Linear => rule.BasePoints * count,
+            EffortScaling.PerFile => rule.BasePoints,
+            _ => rule.BasePoints * (1 + Math.Log2(count)),
+        };
     }
 
     public Finding Create(
